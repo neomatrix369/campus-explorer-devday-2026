@@ -412,8 +412,19 @@ aside b {
 }
 .film .player {
   min-height: 0;
-  overflow: auto;
-  touch-action: pan-y;
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+}
+.tweet-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 400px;
+  transform: translate(-50%, -50%);
+}
+.tweet-stage .twitter-tweet {
+  margin: 0 !important;
 }
 @media (max-width: 1080px) {
   header {
@@ -491,9 +502,7 @@ aside b {
 .pinned:focus-within {
   z-index: 90001 !important;
 }
-.film .player {
-  flex: 1;
-}
+
 @media (max-width: 720px) {
   .film {
     padding: 2px;
@@ -515,8 +524,18 @@ aside b {
   font-size: 11px;
 }
 .film video {
+  object-fit: contain;
+  height: 0;
   width: 100%;
   min-height: 0;
   flex: 1;
   background: #080d27;
+}
+
+.film {
+  padding-bottom: 14px;
+}
+.film + u {
+  width: 15px;
+  height: 15px;
 }

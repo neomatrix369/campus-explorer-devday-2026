@@ -137,8 +137,9 @@ function place(
   a = w.offsetWidth,
   b = w.offsetHeight,
 ): void {
-  a = clamp(a, width() - 12, 200);
-  b = clamp(b, height() - 12, 110);
+  const cinema = !!w.querySelector(".film");
+  a = clamp(a, width() - 12, cinema ? Math.min(272, width() - 12) : 200);
+  b = clamp(b, height() - 12, cinema ? Math.min(205, height() - 12) : 110);
   Object.assign(w.style, {
     left: clamp(x, width() - a - 6, 6) + "px",
     top: clamp(y, height() - b - 6, 6) + "px",
@@ -350,7 +351,7 @@ function pinWindows(): void {
     W - 20,
     small ? 342 : Math.max(288, Math.min(410, W * 0.315)),
   );
-  const b = small ? Math.min(288, H * 0.39) : Math.min(555, H * 0.79);
+  const b = Math.min(H - 12, Math.max(205, a / 2 + (small ? 74 : 86)));
   const c = small ? Math.min(320, W - 22) : Math.min(362, W * 0.36);
   const h = small ? Math.min(174, H * 0.27) : 187;
   place(film, W - a - 10, small ? H - b - 9 : Math.max(9, (H - b) * 0.4), a, b);
@@ -380,6 +381,18 @@ function setupScreening(w: HTMLElement): void {
   const button = w.querySelector<HTMLButtonElement>(".film-controls button")!;
   const video = w.querySelector("video")!;
   const player = w.querySelector<HTMLElement>(".player")!;
+  const stage = document.createElement("div");
+  stage.className = "tweet-stage";
+  const fit = new ResizeObserver(() => {
+    if (!stage.offsetHeight || player.hidden) return;
+    const scale = Math.min(
+      player.clientWidth / stage.offsetWidth,
+      player.clientHeight / stage.offsetHeight,
+    );
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  });
+  fit.observe(player);
+  fit.observe(stage);
   function showPost(): void {
     video.pause();
     if (video.src) URL.revokeObjectURL(video.src);
@@ -389,14 +402,15 @@ function setupScreening(w: HTMLElement): void {
     button.textContent = "↻ Loop MP4";
     button.title = "Choose a local film to play on repeat";
     picker.value = "";
-    embedFilm(w);
+    embedFilm(player, stage);
   }
   function repeat(file: File): void {
     if (!["video/mp4", "video/webm"].includes(file.type)) {
       button.textContent = "Choose MP4";
       return;
     }
-    player.querySelector("div")?.remove();
+    stage.replaceChildren();
+    stage.remove();
     player.hidden = true;
     if (video.src) URL.revokeObjectURL(video.src);
     video.src = URL.createObjectURL(file);
@@ -426,7 +440,7 @@ function setupScreening(w: HTMLElement): void {
     const file = e.dataTransfer?.files[0];
     if (file) repeat(file);
   };
-  embedFilm(w);
+  embedFilm(player, stage);
 }
 type TweetWidget = {
   widgets: {
@@ -437,26 +451,33 @@ type TweetWidget = {
     ) => Promise<HTMLElement | undefined>;
   };
 };
-function embedFilm(w: HTMLElement): void {
-  const player = w.querySelector<HTMLElement>(".player")!;
+function embedFilm(player: HTMLElement, stage: HTMLElement): void {
   const display = (): void => {
     const api = (window as Window & { twttr?: TweetWidget }).twttr;
-    if (!api?.widgets || !player.isConnected) return;
+    if (
+      !api?.widgets ||
+      !player.isConnected ||
+      player.hidden ||
+      stage.childElementCount
+    )
+      return;
     const container = document.createElement("div");
-    player.prepend(container);
+    stage.append(container);
+    player.prepend(stage);
+    const fallback = player.querySelector("a")!;
+    fallback.hidden = false;
     void api.widgets
       .createTweet("2132931214642483390", container, {
         theme: "dark",
         dnt: true,
         conversation: "none",
-        width: Math.max(250, player.clientWidth),
+        width: 400,
+        mediaMaxWidth: 400,
       })
-      .then(() => {
-        if (player.clientHeight < 420)
-          player.scrollTop = Math.max(
-            0,
-            container.offsetHeight - player.clientHeight - 92,
-          );
+      .then((widget) => {
+        if (!container.isConnected) return;
+        if (widget) fallback.hidden = true;
+        else container.remove();
       })
       .catch(() => container.remove());
   };

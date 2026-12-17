@@ -83,3 +83,4 @@ Run `node scripts/build-wolly.mjs` after the main build to produce the standalon
 During free play, untouched windows can glide and temporary windows can appear or close. Interacting with a window keeps it in place. Reduced motion disables automatic window movement and the constellation and snowflake effects. Andy Tyler’s film and the rotating community shout-outs open automatically. Press Play if the X player stays paused. Panels restores the window positions. Reset preserves the film player. Use the arrows to browse the credits or click a name to open its event listing.
 
 Loop MP4 plays a local video on repeat in the film window. The file stays on your device. Select Show tweet to return to the embedded X player, which handles its own playback.
+The film window fits the full X video and its controls as you resize it. Andy’s post opens from the link above the film.
