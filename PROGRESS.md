@@ -4,3 +4,4 @@
 Wolly winter desktop • Chrome 1280 and 390 px • native sheet, walk, fall, resize, drag, minimise, music request, shuffle and penguin checked. Mobile Demo reached 30/30 and returned to roaming.
 Wolly • Verified subpixel walking, protected manual positions, temporary window creation and removal, 31 demo steps, responsive layout and the embedded X film panel in Chrome.
 Pinned film and rotating credits • desktop and mobile checks • use Panels to restore positions.
+Verified muted looping across Reset and returning to the X post in Chrome using a six-second local sample.

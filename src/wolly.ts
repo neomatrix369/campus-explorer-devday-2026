@@ -365,16 +365,69 @@ function pinWindows(): void {
     if (w.classList.contains("pinned")) continue;
     w.dataset.keep = "yes";
     w.classList.add("pinned");
-    if (w === film) embedFilm(w);
+    if (w === film) setupScreening(w);
     else rotateCredits(w);
   }
 }
 const filmPanel = [
   "Shipmas · Andy T",
   "film",
-  '<a href="https://x.com/Andy_AJT/status/2133216579362209933" target="_blank" rel="noopener noreferrer">Andy’s post on X ↗</a><div class="player"><a href="https://x.com/Andy_AJT/status/2132931214642483390" target="_blank" rel="noopener noreferrer">Watch the film on X ↗</a></div>',
+  '<div class="film-controls"><a href="https://x.com/Andy_AJT/status/2133216579362209933" target="_blank" rel="noopener noreferrer">Andy’s post on X ↗</a><button type="button" title="Choose a local film to play on repeat">↻ Loop MP4</button><input type="file" accept="video/mp4,video/webm" hidden></div><video muted loop controls playsinline hidden></video><div class="player"><a href="https://x.com/Andy_AJT/status/2132931214642483390" target="_blank" rel="noopener noreferrer">Watch the film on X ↗</a></div>',
 ];
 
+function setupScreening(w: HTMLElement): void {
+  const picker = w.querySelector("input")!;
+  const button = w.querySelector<HTMLButtonElement>(".film-controls button")!;
+  const video = w.querySelector("video")!;
+  const player = w.querySelector<HTMLElement>(".player")!;
+  function showPost(): void {
+    video.pause();
+    if (video.src) URL.revokeObjectURL(video.src);
+    video.removeAttribute("src");
+    video.hidden = true;
+    player.hidden = false;
+    button.textContent = "↻ Loop MP4";
+    button.title = "Choose a local film to play on repeat";
+    picker.value = "";
+    embedFilm(w);
+  }
+  function repeat(file: File): void {
+    if (!["video/mp4", "video/webm"].includes(file.type)) {
+      button.textContent = "Choose MP4";
+      return;
+    }
+    player.querySelector("div")?.remove();
+    player.hidden = true;
+    if (video.src) URL.revokeObjectURL(video.src);
+    video.src = URL.createObjectURL(file);
+    video.hidden = false;
+    video.muted = true;
+    video.loop = true;
+    button.textContent = "Show tweet";
+    button.title = "Stop the loop and return to X";
+    void video.play().catch(() => {
+      if (video.error) {
+        showPost();
+        button.textContent = "Retry MP4";
+      }
+    });
+  }
+  button.onclick = () => {
+    if (video.hidden) picker.click();
+    else showPost();
+  };
+  picker.onchange = () => {
+    const file = picker.files?.[0];
+    if (file) repeat(file);
+  };
+  w.ondragover = (e) => e.preventDefault();
+  w.ondrop = (e) => {
+    e.preventDefault();
+    const file = e.dataTransfer?.files[0];
+    if (file) repeat(file);
+  };
+  embedFilm(w);
+}
 type TweetWidget = {
   widgets: {
     createTweet: (
@@ -395,9 +448,6 @@ function embedFilm(w: HTMLElement): void {
       .createTweet("2132931214642483390", container, {
         theme: "dark",
         dnt: true,
-        autoplay: true,
-        loop: true,
-        muted: true,
         conversation: "none",
         width: Math.max(250, player.clientWidth),
       })

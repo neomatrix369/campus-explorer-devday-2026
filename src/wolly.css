@@ -503,3 +503,20 @@ aside b {
     gap: 3px;
   }
 }
+.film-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 4px;
+  font-size: 12px;
+}
+.film-controls button {
+  padding: 4px 6px;
+  font-size: 11px;
+}
+.film video {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  background: #080d27;
+}
