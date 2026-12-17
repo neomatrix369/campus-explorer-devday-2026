@@ -25,3 +25,13 @@ await writeFile(
     .replace("</head>", '<link rel="stylesheet" href="./app.css"></head>')
     .replace("/src/wolly.ts", "./app.js"),
 );
+
+// Pages may cache scripts and HTML for different lengths of time.
+const {createHash} = await import('node:crypto')
+const index = out+'/index.html'
+let html = await readFile(index,'utf8')
+for (const name of ['app.js','app.css']) {
+  const version = createHash('sha256').update(await readFile(out+'/'+name)).digest('hex').slice(0,12)
+  html = html.replace('./'+name,'./'+name+'?v='+version)
+}
+await writeFile(index,html)
