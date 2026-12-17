@@ -1,0 +1,146 @@
+/** Same runtime catalog as native-pet/PetCatalog.swift. Artwork credited to LiL_Stenly. */
+const catalog =
+  "https://raw.githubusercontent.com/Adrianotiger/desktopPet/master/Pets/esheep64/animations.xml";
+const clips = new Map<number, number[]>();
+export async function loadSheep(): Promise<void> {
+  const response = await fetch(catalog, {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+  });
+  if (!response.ok) throw Error("Catalog unavailable");
+  const xml = new DOMParser().parseFromString(
+    await response.text(),
+    "application/xml",
+  );
+  const data = xml.querySelector("image png")?.textContent?.trim();
+  if (!data || !/^iVBOR[\w+/=\s]+$/.test(data))
+    throw Error("Invalid sprite sheet");
+  const image = new Image();
+  image.src = "data:image/png;base64," + data;
+  await image.decode();
+  if (image.width !== 640 || image.height !== 440)
+    throw Error("Unexpected tile grid");
+  for (const clip of xml.querySelectorAll("animation")) {
+    const frames = Array.from(
+      clip.querySelectorAll("sequence frame"),
+      (frame) => Number(frame.textContent),
+    );
+    if (frames.length) clips.set(Number(clip.id), frames);
+  }
+  if (clips.size !== 57) throw Error("Incomplete catalog");
+  document.documentElement.style.setProperty(
+    "--sheep",
+    'url("' + image.src + '")',
+  );
+  document.documentElement.classList.add("original");
+}
+export function pose(
+  node: HTMLElement,
+  sequence: number[],
+  time: number,
+  rate: number,
+  loop = false,
+): void {
+  const tiles = sequence.flatMap((id) => clips.get(id) ?? [2]);
+  const tick = Math.floor(time * rate);
+  const frame =
+    tiles[loop ? tick % tiles.length : Math.min(tiles.length - 1, tick)];
+  node.style.backgroundPosition =
+    ((frame % 16) * 100) / 15 + "% " + Math.floor(frame / 16) * 10 + "%";
+}
+export function animateSheep(
+  node: HTMLElement,
+  state: string,
+  age: number,
+  d: number,
+  vy: number,
+  variant: number,
+): void {
+  const sprite = node.firstElementChild as HTMLElement,
+    prop = node.lastElementChild as HTMLElement;
+  const sequences: Record<string, number[]> = {
+    Walk: [1],
+    Run: age < 0.45 ? [35] : [7],
+    Turn: [2, 3],
+    Drag: [4],
+    Fall: vy > 530 ? [6] : [5],
+    Land: [9],
+    Crash: [10],
+    Pee: [11, 12],
+    Remove: [13],
+    Sync: [14],
+    Sleep: [variant],
+    Wake: [variant + 1],
+    Bath: [21, 22, 47, 48],
+    Jump: [25],
+    Snack: [26],
+    "Black sheep": [28, 29, 30],
+    Climb: [37],
+    Ceiling: [38, 39, 40],
+    Descend: [41],
+    Over: [42],
+    Peek: [43],
+    Drop: [44, 45, 46],
+    Slip: [51, 52, 53, 54],
+    Toss: [55],
+    Flip: [8],
+    Sit: [14],
+    Sing: [14],
+    Talk: [14],
+    Through: [57],
+    Brake: [36],
+  };
+  const rates: Record<string, number> = {
+    Walk: 5,
+    Run: 16,
+    Jump: 17,
+    Flip: 13,
+    Drag: 7,
+    Turn: 18,
+    Land: 26,
+    Crash: 10,
+    Sleep: 5,
+    Bath: 17,
+    Snack: 5,
+    Climb: 6,
+    Drop: 17,
+    Slip: 16,
+    Brake: 18,
+  };
+  pose(
+    sprite,
+    sequences[state] ?? [1],
+    age,
+    rates[state] ?? 8,
+    [
+      "Walk",
+      "Run",
+      "Climb",
+      "Ceiling",
+      "Descend",
+      "Drag",
+      "Sing",
+      "Talk",
+      "Through",
+    ].includes(state),
+  );
+  sprite.style.transform = "scaleX(" + -d + ")";
+  prop.textContent = "";
+  const props: Record<string, number[]> = {
+    Bath: [23, 24],
+    Snack: [27],
+    "Black sheep": [31, 32, 33, 34],
+  };
+  const ids = props[state];
+  prop.hidden = !ids;
+  if (ids) {
+    pose(prop, ids, age, state === "Black sheep" ? 4 : 12);
+    prop.style.left =
+      (state === "Bath"
+        ? 0
+        : d *
+          (state === "Black sheep" ? Math.max(0.85, 2.5 - age) : 0.84) *
+          100) + "%";
+    prop.style.transform = "scaleX(" + (state === "Black sheep" ? d : -d) + ")";
+  }
+}

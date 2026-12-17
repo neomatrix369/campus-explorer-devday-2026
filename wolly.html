@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Wolly • Winter Desktop</title>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="cutout">
+        <feComponentTransfer>
+          <feFuncA type="linear" slope="12" intercept="-10.5" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+    <header>
+      <strong><i></i> Wolly</strong><button id="add">＋ New window</button
+      ><button id="demo">▶ Demo</button>
+      <div></div>
+      <button id="music" aria-pressed="false">♫ Music</button
+      ><button id="sound" aria-pressed="true">Sound</button><time></time>
+    </header>
+    <main></main>
+    <footer>
+      <button id="call">Call Wolly</button><button id="tricks">Tricks ▴</button
+      ><span role="status">Drag Wolly or move a window</span
+      ><button id="reset">↻ Reset</button>
+    </footer>
+    <nav hidden></nav>
+    <script type="module" src="/src/wolly.ts"></script>
+  </body>
+</html>
