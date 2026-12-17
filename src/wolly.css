@@ -345,3 +345,44 @@ i {
     filter: brightness(1.16);
   }
 }
+.pet.penguin .sprite {
+  background: url(/wolly/penguin.png) 0 0/400% 200%;
+  filter: none;
+  image-rendering: pixelated;
+}
+.penguin .prop {
+  display: none;
+}
+.weather,
+.post,
+.ticket {
+  line-height: 1.25;
+  gap: 4px;
+}
+.weather {
+  background: #c9f2ff;
+  color: #203467;
+}
+.post {
+  background: #ffe7e2;
+  color: #922944;
+}
+.ticket {
+  background: #ffdb90;
+  color: #6b253b;
+}
+aside b {
+  font-size: min(34px, 33cqh);
+}
+@media (max-width: 520px) {
+  footer button {
+    font-size: 11px;
+    padding: 7px 4px;
+  }
+  footer {
+    gap: 3px;
+  }
+  footer span {
+    font-size: 10px;
+  }
+}

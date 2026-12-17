@@ -73,3 +73,9 @@ This build uses a local loopback bridge between the two apps. It does not claim 
 - Official maps: [UCL](https://maps.ucl.ac.uk/downloads/), [King's Strand](https://www.kcl.ac.uk/assets/pdf24/strand-campus-map-2025.pdf), [Imperial](https://www.imperial.ac.uk/study/visit/undergraduate/open-days/campus-map/), [LSE](https://www.lse.ac.uk/lse-information/campus-map)
 
 Built with Codex at the DevDay Exchange London Community Hackathon on 1 November 2026. One concrete Codex contribution: it implemented the floor-ranking fallback and the schematic PDF/GeoJSON export path, then verified them with sixteen logic tests and browser journeys at 1280 px and 390 px. See `src/utils/campusLogic.ts`, `src/utils/mapExports.ts`, and `scripts/ui-qa.mjs`.
+
+## Wolly winter desktop
+
+[Play Wolly](https://neomatrix369.github.io/pet-wolly/) or run `npx vite` and open `/wolly.html`. Drag or toss Wolly, move a title bar, or resize from the lower right. Demo runs through 30 scenes and returns to roaming. Escape stops the show. Tricks includes Penguin, which lasts 14 seconds. Shuffle changes an untouched window. Music and effects have separate controls.
+
+Run `node scripts/build-wolly.mjs` after the main build to produce the standalone `dist/pet-wolly/` directory. Publish only that folder. The page fetches the [eSheep catalog](https://github.com/Adrianotiger/desktopPet/tree/master/Pets/esheep64) by Adriano Petrucci with sprites credited to LiL_Stenly. If unavailable, it uses local winter artwork. The browser approximates the Mac behaviour with its own physics, timings and random choices. It uses no macOS services.

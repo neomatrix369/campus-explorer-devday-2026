@@ -60,7 +60,7 @@ export function animateSheep(
     prop = node.lastElementChild as HTMLElement;
   const sequences: Record<string, number[]> = {
     Walk: [1],
-    Run: age < 0.45 ? [35] : [7],
+    Run: age < 1.25 ? [35] : [7],
     Turn: [2, 3],
     Drag: [4],
     Fall: vy > 530 ? [6] : [5],
@@ -92,20 +92,23 @@ export function animateSheep(
   };
   const rates: Record<string, number> = {
     Walk: 5,
-    Run: 16,
-    Jump: 17,
-    Flip: 13,
-    Drag: 7,
-    Turn: 18,
-    Land: 26,
-    Crash: 10,
+    Run: age < 1.25 ? 6.4 : 10,
+    Jump: 10,
+    Flip: 10,
+    Drag: 20,
+    Turn: 5,
+    Land: 7,
+    Crash: 3,
     Sleep: 5,
     Bath: 17,
-    Snack: 5,
-    Climb: 6,
+    Snack: 3.33,
+    Climb: 6.67,
+    Ceiling: 6.67,
+    Descend: 6.67,
+    Toss: 33,
     Drop: 17,
     Slip: 16,
-    Brake: 18,
+    Brake: 6.9,
   };
   pose(
     sprite,
