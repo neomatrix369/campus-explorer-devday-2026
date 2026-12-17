@@ -235,7 +235,10 @@ function freePlay(dt: number): void {
     retire(pick(temporary));
     return;
   }
-  if (all.length < 5 && (!available.length || Math.random() < 0.5)) {
+  if (
+    all.filter((w) => !w.classList.contains("pinned")).length < 5 &&
+    (!available.length || Math.random() < 0.5)
+  ) {
     const w = panel(pick([3, 4, 5]));
     w.dataset.temporary = "yes";
     place(w, 6, 6, Math.min(264, width() * 0.61), 142);
@@ -278,43 +281,94 @@ function gesture(
     };
   };
 }
+
 const credits = [
-  [
-    "codex-ldn-3",
-    "♥ London Codex • Thanks to Andy Tyler & Vaibhav Srivastav for July’s meetup!",
-  ],
+  ["codex-ldn-3", "July meetup", "Andy Tyler & Vaibhav Srivastav"],
   [
     "codex-hack-ldn",
-    "OpenAI Build Week • Cheers to Andy Tyler, Oscar Falemara & Vaibhav Srivastav!",
+    "OpenAI Build Week",
+    "Andy Tyler, Oscar Falemara & Vaibhav Srivastav",
   ],
   [
     "dde-ldn-hack",
-    "DevDay London • A woolly thank-you to Andy Tyler, Oscar Falemara, Pauline P. Narvas & Boris!",
+    "DevDay London",
+    "Andy Tyler, Oscar Falemara, Pauline P. Narvas & Boris",
   ],
   [
     "pempc3z0",
-    "December Build & Showcase • Thank you, Alexandra Tran, Pauline P. Narvas & Rhiannon Payne!",
+    "December Build & Showcase",
+    "Alexandra Tran, Pauline P. Narvas & Rhiannon Payne",
   ],
   [
     "dde-ldn-hack",
-    "♥ To the builders from London and across Europe who made Codex London 2026 feel like home.",
+    "Codex London 2026",
+    "Everyone who travelled from across Europe to build with us",
   ],
 ];
-const credit = document.createElement("a");
-credit.target = "_blank";
-credit.rel = "noopener noreferrer";
-el("#thanks").append(credit);
-let message = 0;
-function showCredit(): void {
-  if (credit.matches(":hover,:focus") && credit.textContent) return;
-  const [event, copy] = credits[message++ % credits.length];
-  credit.href = "https://luma.com/" + event;
-  credit.textContent = copy;
-  if (!reduced.matches)
-    el("#thanks").animate([{ opacity: 0.2 }, { opacity: 1 }], 500);
+const creditsPanel = [
+  "Community ♥",
+  "credits",
+  '<a target="_blank" rel="noopener noreferrer"><span></span><strong></strong></a><div><button aria-label="Previous shout-out">‹</button><small></small><button aria-label="Next shout-out">›</button></div>',
+];
+function rotateCredits(w: HTMLElement): void {
+  const link = w.querySelector("a")!;
+  const [prev, next] = w.querySelectorAll<HTMLButtonElement>("aside button");
+  let index = 0;
+  function show(delta: number): void {
+    index = (index + delta + credits.length) % credits.length;
+    const [event, title, names] = credits[index];
+    link.href = "https://luma.com/" + event;
+    link.querySelector("span")!.textContent = title + " ↗";
+    link.querySelector("strong")!.textContent = names;
+    w.querySelector("small")!.textContent =
+      "THANK YOU • " + (index + 1) + " / " + credits.length;
+    if (!reduced.matches)
+      link.animate(
+        [
+          { opacity: 0.1, transform: "translateY(6px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        440,
+      );
+  }
+  prev.onclick = () => show(-1);
+  next.onclick = () => show(1);
+  show(0);
+  setInterval(() => {
+    if (!document.hidden && !link.matches(":focus")) show(1);
+  }, 7000);
 }
-showCredit();
-setInterval(showCredit, 11000);
+function pinWindows(): void {
+  const small = width() < 720,
+    W = width(),
+    H = height();
+  const film =
+    world.querySelector<HTMLElement>(".film")?.parentElement ?? panel(-1);
+  const thanks =
+    world.querySelector<HTMLElement>(".credits")?.parentElement ?? panel(-2);
+  const a = Math.min(
+    W - 20,
+    small ? 342 : Math.max(288, Math.min(410, W * 0.315)),
+  );
+  const b = small ? Math.min(288, H * 0.39) : Math.min(555, H * 0.79);
+  const c = small ? Math.min(320, W - 22) : Math.min(362, W * 0.36);
+  const h = small ? Math.min(174, H * 0.27) : 187;
+  place(film, W - a - 10, small ? H - b - 9 : Math.max(9, (H - b) * 0.4), a, b);
+  place(
+    thanks,
+    small ? 11 : W * 0.18,
+    small ? H - b - h - 20 : H - h - 24,
+    c,
+    h,
+  );
+  for (const w of [film, thanks]) {
+    if (w.classList.contains("pinned")) continue;
+    w.dataset.keep = "yes";
+    w.classList.add("pinned");
+    if (w === film) embedFilm(w);
+    else rotateCredits(w);
+  }
+}
 const filmPanel = [
   "Shipmas · Andy T",
   "film",
@@ -341,8 +395,18 @@ function embedFilm(w: HTMLElement): void {
       .createTweet("2132931214642483390", container, {
         theme: "dark",
         dnt: true,
+        autoplay: true,
+        loop: true,
+        muted: true,
         conversation: "none",
         width: Math.max(250, player.clientWidth),
+      })
+      .then(() => {
+        if (player.clientHeight < 420)
+          player.scrollTop = Math.max(
+            0,
+            container.offsetHeight - player.clientHeight - 92,
+          );
       })
       .catch(() => container.remove());
   };
@@ -358,23 +422,16 @@ function embedFilm(w: HTMLElement): void {
   else document.head.append(script);
 }
 el("#film").onclick = () => {
-  const existing = world.querySelector<HTMLElement>("section:has(.film)");
-  if (existing) {
-    if (existing.classList.contains("min"))
-      existing.querySelector("button")?.click();
-    existing.style.zIndex = String(++z);
-    return;
-  }
-  const w = panel(-1);
-  w.dataset.keep = "yes";
-  const a = Math.min(width() - 16, 490),
-    b = Math.min(height() - 16, 640);
-  place(w, (width() - a) / 2, (height() - b) / 2, a, b);
-  embedFilm(w);
+  pinWindows();
+  el(".film").parentElement!.animate([{ opacity: 0.6 }, { opacity: 1 }], 380);
 };
 function panel(index: number): HTMLElement {
   const [title, style, body] =
-      index === -1 ? filmPanel : panels[index % panels.length],
+      index === -2
+        ? creditsPanel
+        : index === -1
+          ? filmPanel
+          : panels[index % panels.length],
     w = document.createElement("section");
   w.innerHTML =
     "<article><b>" +
@@ -408,14 +465,19 @@ function panel(index: number): HTMLElement {
       ? [W * 0.13 + (index % 8) * 10, H * 0.17 + (index % 8) * 17, 300, 190]
       : mobile
         ? [
-            [0.05 * W, H * 0.17, W * 0.77, H * 0.29],
+            [
+              0.05 * W,
+              Math.max(8, H * 0.115),
+              W * 0.8,
+              Math.max(110, H * 0.19),
+            ],
             [W * 0.39, H * 0.69, W * 0.56, 143],
             [0.1 * W, H * 0.49, W * 0.68, H * 0.17],
           ][index]
         : [
-            [W * 0.19, H * 0.26, W * 0.33, W * 0.175 + 40],
-            [W * 0.58, H * 0.43, W * 0.2, 158],
-            [W * 0.56, H * 0.13, W * 0.25, 145],
+            [W * 0.13, H * 0.19, W * 0.3, Math.min(H * 0.36, W * 0.16 + 40)],
+            [W * 0.45, H * 0.43, W * 0.2, 158],
+            [W * 0.45, H * 0.17, W * 0.2, 145],
           ][index];
   place(w, x, y, a, b);
   const focus = () => (w.style.zIndex = String(++z));
@@ -1107,7 +1169,9 @@ function stop(): void {
 }
 function reset(): void {
   stop();
-  windows().forEach((w) => w.remove());
+  windows()
+    .filter((w) => !w.classList.contains("pinned"))
+    .forEach((w) => w.remove());
   pets.splice(0).forEach((p) => {
     trails.get(p)?.(null);
     p.node.remove();
@@ -1116,8 +1180,9 @@ function reset(): void {
   glide.clear();
   next = 3;
   const w = panel(0);
-  panel(1);
-  panel(2);
+  if (width() >= 720) panel(1);
+  if (width() >= 960) panel(2);
+  pinWindows();
   selected = createPet();
   perch(selected, w);
   selected.d = -1;
@@ -1178,7 +1243,7 @@ document.addEventListener("keydown", (e) => {
 });
 el("#call").onclick = () => {
   stop();
-  perch(selected, windows().find((w) => !w.classList.contains("min")) ?? null);
+  perch(selected, windows().find((w) => !w.matches(".min,.pinned")) ?? null);
   say(selected, "Baa!");
   ding();
 };
@@ -1224,7 +1289,7 @@ function scene(): void {
     return;
   }
   status.textContent = stage + "/" + show.length + " · " + name;
-  const w = windows().find((w) => !w.classList.contains("min")) ?? panel(0);
+  const w = windows().find((w) => !w.matches(".min,.pinned")) ?? panel(0);
   if (name === "Happy hop") {
     perch(p, w);
     delight(p);
@@ -1342,6 +1407,7 @@ window.onresize = () => {
       parseFloat(w.style.height),
     );
   });
+  pinWindows();
   pets.forEach((p) => action(p, "Fall"));
 };
 reset();

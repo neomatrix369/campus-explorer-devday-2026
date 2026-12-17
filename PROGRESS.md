@@ -3,3 +3,4 @@
 2026-11-01 18:00 London — Woolly 3D likeness: compared the cached esheep64 sprite with final 1280/390 follow-view screenshots; pale-gold textured fleece, peach legs and visible purple side curls now match its palette and silhouette more closely. Shifted decorative parks off the street. Bundled Playwright Chromium: 1280 OK · 390 OK · console 0 · overflow 0 · keyboard Exit tour OK; browser returns pet mode to desktop. Production build and 21/21 logic tests pass.
 Wolly winter desktop • Chrome 1280 and 390 px • native sheet, walk, fall, resize, drag, minimise, music request, shuffle and penguin checked. Mobile Demo reached 30/30 and returned to roaming.
 Wolly • Verified subpixel walking, protected manual positions, temporary window creation and removal, 31 demo steps, responsive layout and the embedded X film panel in Chrome.
+Pinned film and rotating credits • desktop and mobile checks • use Panels to restore positions.
