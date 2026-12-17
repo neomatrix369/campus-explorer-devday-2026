@@ -76,6 +76,6 @@ Built with Codex at the DevDay Exchange London Community Hackathon on 1 November
 
 ## Wolly winter desktop
 
-[Play Wolly](https://neomatrix369.github.io/pet-wolly/) or run `npx vite` and open `/wolly.html`. Drag or toss Wolly, move a title bar, or resize from the lower right. Demo runs through 30 scenes and returns to roaming. Escape stops the show. Tricks includes Penguin, which lasts 14 seconds. Shuffle changes an untouched window. Music and effects have separate controls.
+[Play Wolly](https://neomatrix369.github.io/pet-wolly/) or run `npx vite` and open `/wolly.html`. Tap Wolly to hop, drag or toss Wolly, move a title bar, or resize from the lower right. Demo runs through 31 scenes and returns to roaming. Escape stops the show. Tricks includes Penguin, which lasts 14 seconds. Shuffle changes an untouched window. Music and effects have separate controls.
 
 Run `node scripts/build-wolly.mjs` after the main build to produce the standalone `dist/pet-wolly/` directory. Publish only that folder. The page fetches the [eSheep catalog](https://github.com/Adrianotiger/desktopPet/tree/master/Pets/esheep64) by Adriano Petrucci with sprites credited to LiL_Stenly. If unavailable, it uses local winter artwork. The browser approximates the Mac behaviour with its own physics, timings and random choices. It uses no macOS services.

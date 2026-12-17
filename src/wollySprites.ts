@@ -59,6 +59,8 @@ export function animateSheep(
   const sprite = node.firstElementChild as HTMLElement,
     prop = node.lastElementChild as HTMLElement;
   const sequences: Record<string, number[]> = {
+    Curious: [2, 14, 3],
+    "Happy hop": [14, 2],
     Walk: [1],
     Run: age < 1.25 ? [35] : [7],
     Turn: [2, 3],

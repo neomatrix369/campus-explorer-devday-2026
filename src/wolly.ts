@@ -54,6 +54,7 @@ function effect(x: number, y: number, mark = "✦"): void {
     const s = document.createElement("div");
     s.className = "star";
     s.textContent = mark;
+    if (mark === "♥") s.style.color = "#ff8cb9";
     s.style.left = x + "px";
     s.style.top = y - 15 + "px";
     world.append(s);
@@ -329,7 +330,8 @@ function createPet(): Pet {
   };
   let dx = 0,
     dy = 0,
-    last = 0;
+    last = 0,
+    travel = 0;
   const samples: { x: number; y: number; t: number }[] = [];
   node.oncontextmenu = (e) => {
     e.preventDefault();
@@ -347,6 +349,7 @@ function createPet(): Pet {
     (e) => {
       selected = p;
       stop();
+      travel = 0;
       dx = e.clientX - p.x;
       dy = e.clientY - p.y;
       last = performance.now();
@@ -359,6 +362,7 @@ function createPet(): Pet {
       last = now;
       const x = e.clientX - dx,
         y = e.clientY - dy;
+      travel += Math.hypot(x - p.x, y - p.y);
       samples.push({ x, y, t: now });
       while (samples.length > 2 && samples[1].t <= now - 80) samples.shift();
       const first = samples[0],
@@ -371,6 +375,10 @@ function createPet(): Pet {
       p.y = y;
     },
     () => {
+      if (travel < 5) {
+        delight(p);
+        return;
+      }
       if (performance.now() - last > 80) p.vx = p.vy = 0;
       action(p, "Toss");
       effect(p.x, p.y, "♥");
@@ -418,8 +426,18 @@ function perch(p: Pet, w: HTMLElement | null): void {
   p.d = 1;
   action(p, "Walk");
 }
-const airborne = ["Fall", "Jump", "Toss", "Flip", "Drop", "Slip", "Through"];
+const airborne = [
+  "Happy hop",
+  "Fall",
+  "Jump",
+  "Toss",
+  "Flip",
+  "Drop",
+  "Slip",
+  "Through",
+];
 const tricks = [
+  "Happy hop",
   "Walk",
   "Run",
   "Sit",
@@ -436,6 +454,49 @@ const tricks = [
   "Drop",
   "Through",
 ];
+function delight(p: Pet): void {
+  p.cool = 4;
+  action(p, "Happy hop");
+  p.vx = 0;
+  p.vy = (-90 * p.size) / 40;
+  say(
+    p,
+    pick(
+      p.penguin
+        ? ["Waddle!", "Ice to meet you!"]
+        : ["Baaa!", "Ewe found me!", "Whee!"],
+    ),
+  );
+  effect(p.x, p.y - p.size * 0.4, "♥");
+  ding(820);
+}
+function greetFlock(): void {
+  if (demo || pets.length < 2) return;
+  for (const p of pets) {
+    if (p.cool > 0 || p.state !== "Walk") continue;
+    const friend = pets.find(
+      (q) =>
+        q !== p &&
+        q.base === p.base &&
+        q.cool <= 0 &&
+        ["Walk", "Sleep", "Sit"].includes(q.state) &&
+        Math.abs(q.x - p.x) < (p.size + q.size) * 0.54,
+    );
+    if (!friend) continue;
+    p.cool = friend.cool = 6;
+    if (friend.state === "Sleep") {
+      action(p, "Sleep");
+      p.variant = friend.variant;
+      continue;
+    }
+    p.d = p.x < friend.x ? -1 : 1;
+    friend.d = -p.d;
+    delight(p);
+    delight(friend);
+    say(p, "♥");
+    say(friend, "♥");
+  }
+}
 function transform(p: Pet, seconds: number): void {
   p.penguin = seconds;
   p.node.classList.toggle("penguin", seconds > 0);
@@ -766,7 +827,7 @@ function render(p: Pet): void {
   prop.style.filter = s === "Black sheep" ? "brightness(.3)" : "";
   prop.style.transform = "translateY(" + Math.sin(a * 7) * 4 + "px)";
 }
-const hint = "Drag Wolly or move a window";
+const hint = "Tap Wolly for a hop or drag to toss";
 let demo = 0,
   stage = 0,
   platform: HTMLElement | undefined;
@@ -797,6 +858,10 @@ function reset(): void {
 }
 function doTrick(s: string): void {
   const p = selected;
+  if (s === "Happy hop") {
+    delight(p);
+    return;
+  }
   if (s === "Add sheep") {
     selected = createPet();
     return;
@@ -853,6 +918,7 @@ el("#call").onclick = () => {
 el("#reset").onclick = reset;
 const show = [
   "Walk",
+  "Happy hop",
   "Run",
   "Sit",
   "Sleep",
@@ -892,7 +958,10 @@ function scene(): void {
   }
   status.textContent = stage + "/" + show.length + " · " + name;
   const w = windows().find((w) => !w.classList.contains("min")) ?? panel(0);
-  if (name === "Shuffle") {
+  if (name === "Happy hop") {
+    perch(p, w);
+    delight(p);
+  } else if (name === "Shuffle") {
     shuffle(true);
   } else if (name === "Penguin") {
     perch(p, w);
@@ -982,7 +1051,8 @@ world.addEventListener("pointermove", (e) => {
     ) {
       p.d = e.clientX < p.x ? -1 : 1;
       p.cool = 5;
-      action(p, "Sit");
+      action(p, "Curious");
+      p.limit = 1.3;
       say(p, "♥");
       ding(870);
     }
@@ -1009,6 +1079,7 @@ function loop(t: number): void {
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
   pets.forEach((p) => step(p, dt));
+  greetFlock();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
