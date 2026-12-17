@@ -1,3 +1,4 @@
+import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
 import { loadSheep, animateSheep } from "./wollySprites";
 import { createSoundscape } from "./utils/soundscape";
@@ -50,6 +51,7 @@ toggle("#sound", (on) => {
   ding();
 });
 function effect(x: number, y: number, mark = "✦"): void {
+  if (reduced.matches) return;
   for (let i = 0; i < 7; i++) {
     const s = document.createElement("div");
     s.className = "star";
@@ -144,6 +146,114 @@ function place(
     height: b + "px",
   });
 }
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const glide = new Map<
+  HTMLElement,
+  { x: number; y: number; dx: number; dy: number; elapsed: number }
+>();
+function moveWindow(w: HTMLElement, x: number, y: number): void {
+  release(w);
+  const left = w.offsetLeft,
+    top = w.offsetTop;
+  glide.set(w, { x: left, y: top, dx: x - left, dy: y - top, elapsed: 0 });
+}
+function advanceWindows(dt: number): void {
+  for (const [w, m] of glide) {
+    if (!w.isConnected) {
+      glide.delete(w);
+      continue;
+    }
+    m.elapsed += dt;
+    const t = Math.min(1, m.elapsed / 1.4);
+    const ease = t * t * (3 - 2 * t);
+    place(w, m.x + m.dx * ease, m.y + m.dy * ease);
+    if (t === 1) glide.delete(w);
+  }
+}
+function retire(w: HTMLElement): void {
+  glide.delete(w);
+  release(w);
+  w.dataset.closing = "yes";
+  w.inert = true;
+  w.animate(
+    [{ opacity: 1 }, { opacity: 0, transform: "translateY(12px) scale(.96)" }],
+    reduced.matches ? 0 : 350,
+  ).onfinish = () => w.remove();
+}
+function freePosition(w: HTMLElement): [number, number] {
+  const xMax = width() - w.offsetWidth - 6,
+    yMax = height() - w.offsetHeight - 6;
+  const others = windows().filter((v) => v !== w);
+  let best: [number, number] = [6, 6],
+    score = -Infinity;
+  for (let i = 0; i < 18; i++) {
+    const x = 6 + Math.random() * Math.max(0, xMax - 6);
+    const y = clamp(75 + Math.random() * Math.max(0, yMax - 75), yMax, 6);
+    const overlap = others.reduce((area, v) => {
+      const dx =
+        Math.min(x + w.offsetWidth, v.offsetLeft + v.offsetWidth) -
+        Math.max(x, v.offsetLeft);
+      const dy =
+        Math.min(y + w.offsetHeight, v.offsetTop + v.offsetHeight) -
+        Math.max(y, v.offsetTop);
+      return area + Math.max(dx, 0) * Math.max(dy, 0);
+    }, 0);
+    const value =
+      Math.min(240, Math.hypot(x - w.offsetLeft, y - w.offsetTop)) -
+      overlap / 150;
+    if (value > score) {
+      score = value;
+      best = [x, y];
+    }
+  }
+  return best;
+}
+let nextChange = 6;
+function freePlay(dt: number): void {
+  if (
+    demo ||
+    reduced.matches ||
+    !menu.hidden ||
+    pets.some((p) => p.state === "Drag")
+  )
+    return;
+  nextChange -= dt;
+  if (nextChange > 0) return;
+  nextChange = 6 + Math.random() * 5;
+  const all = windows();
+  const available = all.filter(
+    (w) =>
+      !w.dataset.keep &&
+      !w.dataset.closing &&
+      !w.classList.contains("min") &&
+      !w.matches(":focus-within,:hover") &&
+      !pets.some((p) => p.base === w),
+  );
+  const temporary = available.filter((w) => w.dataset.temporary);
+  if (temporary.length && (temporary.length >= 2 || Math.random() < 0.46)) {
+    retire(pick(temporary));
+    return;
+  }
+  if (all.length < 5 && (!available.length || Math.random() < 0.5)) {
+    const w = panel(pick([3, 4, 5]));
+    w.dataset.temporary = "yes";
+    place(w, 6, 6, Math.min(264, width() * 0.61), 142);
+    place(w, ...freePosition(w));
+    w.animate(
+      [
+        { opacity: 0, transform: "translateY(16px) scale(.95)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 480, easing: "ease-out" },
+    );
+    return;
+  }
+  if (available.length) {
+    const w = pick(available);
+    moveWindow(w, ...freePosition(w));
+  }
+}
 function gesture(
   target: HTMLElement,
   start: (e: PointerEvent) => void,
@@ -168,8 +278,103 @@ function gesture(
     };
   };
 }
+const credits = [
+  [
+    "codex-ldn-3",
+    "♥ London Codex • Thanks to Andy Tyler & Vaibhav Srivastav for July’s meetup!",
+  ],
+  [
+    "codex-hack-ldn",
+    "OpenAI Build Week • Cheers to Andy Tyler, Oscar Falemara & Vaibhav Srivastav!",
+  ],
+  [
+    "dde-ldn-hack",
+    "DevDay London • A woolly thank-you to Andy Tyler, Oscar Falemara, Pauline P. Narvas & Boris!",
+  ],
+  [
+    "pempc3z0",
+    "December Build & Showcase • Thank you, Alexandra Tran, Pauline P. Narvas & Rhiannon Payne!",
+  ],
+  [
+    "dde-ldn-hack",
+    "♥ To the builders from London and across Europe who made Codex London 2026 feel like home.",
+  ],
+];
+const credit = document.createElement("a");
+credit.target = "_blank";
+credit.rel = "noopener noreferrer";
+el("#thanks").append(credit);
+let message = 0;
+function showCredit(): void {
+  if (credit.matches(":hover,:focus") && credit.textContent) return;
+  const [event, copy] = credits[message++ % credits.length];
+  credit.href = "https://luma.com/" + event;
+  credit.textContent = copy;
+  if (!reduced.matches)
+    el("#thanks").animate([{ opacity: 0.2 }, { opacity: 1 }], 500);
+}
+showCredit();
+setInterval(showCredit, 11000);
+const filmPanel = [
+  "Shipmas · Andy T",
+  "film",
+  '<a href="https://x.com/Andy_AJT/status/2133216579362209933" target="_blank" rel="noopener noreferrer">Andy’s post on X ↗</a><div class="player"><a href="https://x.com/Andy_AJT/status/2132931214642483390" target="_blank" rel="noopener noreferrer">Watch the film on X ↗</a></div>',
+];
+
+type TweetWidget = {
+  widgets: {
+    createTweet: (
+      id: string,
+      node: HTMLElement,
+      settings: Record<string, unknown>,
+    ) => Promise<HTMLElement | undefined>;
+  };
+};
+function embedFilm(w: HTMLElement): void {
+  const player = w.querySelector<HTMLElement>(".player")!;
+  const display = (): void => {
+    const api = (window as Window & { twttr?: TweetWidget }).twttr;
+    if (!api?.widgets || !player.isConnected) return;
+    const container = document.createElement("div");
+    player.prepend(container);
+    void api.widgets
+      .createTweet("2132931214642483390", container, {
+        theme: "dark",
+        dnt: true,
+        conversation: "none",
+        width: Math.max(250, player.clientWidth),
+      })
+      .catch(() => container.remove());
+  };
+  const script = document.createElement("script");
+  script.src = "https://platform.twitter.com/widgets.js";
+  script.onload = display;
+  if (
+    document.querySelector(
+      'script[src="https://platform.twitter.com/widgets.js"]',
+    )
+  )
+    display();
+  else document.head.append(script);
+}
+el("#film").onclick = () => {
+  const existing = world.querySelector<HTMLElement>("section:has(.film)");
+  if (existing) {
+    if (existing.classList.contains("min"))
+      existing.querySelector("button")?.click();
+    existing.style.zIndex = String(++z);
+    return;
+  }
+  const w = panel(-1);
+  w.dataset.keep = "yes";
+  const a = Math.min(width() - 16, 490),
+    b = Math.min(height() - 16, 640);
+  place(w, (width() - a) / 2, (height() - b) / 2, a, b);
+  embedFilm(w);
+};
 function panel(index: number): HTMLElement {
-  const [title, style, body] = panels[index % panels.length],
+  const [title, style, body] =
+      index === -1 ? filmPanel : panels[index % panels.length],
     w = document.createElement("section");
   w.innerHTML =
     "<article><b>" +
@@ -185,14 +390,21 @@ function panel(index: number): HTMLElement {
     "</aside><u></u>";
   world.append(w);
   w.dataset.panel = String(index % panels.length);
-  w.addEventListener("pointerdown", () => (w.dataset.keep = "yes"));
+  w.addEventListener(
+    "pointerdown",
+    () => {
+      glide.delete(w);
+      w.dataset.keep = "yes";
+    },
+    true,
+  );
   w.onchange = () => (w.dataset.keep = "yes");
   clock();
   const mobile = width() < 720,
     W = width(),
     H = height();
   const [x, y, a, b] =
-    index > 2
+    index < 0 || index > 2
       ? [W * 0.13 + (index % 8) * 10, H * 0.17 + (index % 8) * 17, 300, 190]
       : mobile
         ? [
@@ -267,7 +479,7 @@ function shuffle(manual = false): void {
         !pets.some((p) => p.base === w),
     );
   if (!available.length) {
-    if (manual) panel(next++);
+    if (manual) panel(next++).dataset.keep = "yes";
     return;
   }
   const w = pick(available),
@@ -300,7 +512,7 @@ setInterval(() => {
 }, 18000);
 let next = 3;
 el("#add").onclick = () => {
-  panel(next++);
+  panel(next++).dataset.keep = "yes";
   ding();
 };
 function createPet(): Pet {
@@ -498,6 +710,8 @@ function greetFlock(): void {
   }
 }
 function transform(p: Pet, seconds: number): void {
+  if (!reduced.matches)
+    snowSpiral(world, { x: p.x, y: p.y - p.size * 0.5 }, p.size * 1.18);
   p.penguin = seconds;
   p.node.classList.toggle("penguin", seconds > 0);
   effect(p.x, p.y, "❄");
@@ -580,6 +794,8 @@ function fly(p: Pet, dt: number): void {
     .filter(
       (w) =>
         p.state !== "Through" &&
+        !w.dataset.closing &&
+        !glide.has(w) &&
         w !== p.ignore &&
         !w.classList.contains("min") &&
         old <= w.offsetTop &&
@@ -700,7 +916,70 @@ function step(p: Pet, dt: number): void {
   p.y = clamp(p.y, height(), 2 * r);
   render(p);
 }
+
+type Position = { x: number; y: number };
+const positions = new WeakMap<Pet, Position>();
+const transfers = new WeakMap<Pet, Animation>();
+function position(p: Pet, feet: number): void {
+  const node = p.node;
+  const x = p.x - p.size / 2,
+    y = p.y - feet;
+  const previous = positions.get(p);
+  const dragging = p.state === "Drag";
+  if (dragging) transfers.get(p)?.cancel();
+  if (previous && !dragging && !reduced.matches) {
+    const dx = previous.x - x,
+      dy = previous.y - y,
+      distance = Math.hypot(dx, dy);
+    if (distance > Math.max(32, p.size * 0.48)) {
+      const active = transfers.get(p);
+      const offset =
+        active?.playState === "running"
+          ? new DOMMatrix(getComputedStyle(node).transform)
+          : new DOMMatrix();
+      active?.cancel();
+      const animation = node.animate(
+        [
+          {
+            transform:
+              "translate3d(" +
+              (dx + offset.m41) +
+              "px," +
+              (dy + offset.m42) +
+              "px,0)",
+          },
+          { transform: "translate3d(0,0,0)" },
+        ],
+        {
+          duration: Math.min(680, 260 + distance * 0.5),
+          easing: "cubic-bezier(.32,0,.22,1)",
+        },
+      );
+      transfers.set(p, animation);
+    }
+  }
+  positions.set(p, { x, y });
+  if (node.style.width !== p.size + "px")
+    node.style.width = node.style.height = p.size + "px";
+  node.style.translate = x + "px " + y + "px";
+}
+const trails = new WeakMap<Pet, ReturnType<typeof constellation>>();
+function traceFlight(p: Pet): void {
+  const active = trails.get(p);
+  if (
+    !reduced.matches &&
+    ["Jump", "Flip", "Happy hop", "Toss"].includes(p.state)
+  ) {
+    const trace = active ?? constellation(world);
+    if (!active) trails.set(p, trace);
+    trace({ x: p.x, y: p.y - p.size * 0.45 });
+  } else if (active) {
+    active(null);
+    trails.delete(p);
+  }
+}
 function render(p: Pet): void {
+  traceFlight(p);
   const { state: s, size: n, age: a, d } = p;
   if (p.penguin) {
     const beat = Math.floor(a * 5) % 2;
@@ -719,13 +998,7 @@ function render(p: Pet): void {
                   : 3
                 : 4;
     const sprite = p.node.firstElementChild as HTMLElement;
-    Object.assign(p.node.style, {
-      width: n + "px",
-      height: n + "px",
-      left: p.x - n / 2 + "px",
-      top:
-        p.y - n * [0.84, 0.84, 0.8, 0.8, 0.88, 0.88, 0.8, 0.74][frame] + "px",
-    });
+    position(p, n * [0.84, 0.84, 0.8, 0.8, 0.88, 0.88, 0.8, 0.74][frame]);
     sprite.style.backgroundPosition =
       ((frame % 4) * 100) / 3 + "% " + (frame > 3 ? 100 : 0) + "%";
     sprite.style.transform =
@@ -739,12 +1012,7 @@ function render(p: Pet): void {
   }
   if (document.documentElement.classList.contains("original")) {
     const lift = s === "Sing" ? Math.abs(Math.sin(a * 10)) * 9 : 0;
-    Object.assign(p.node.style, {
-      width: n + "px",
-      height: n + "px",
-      left: Math.round(p.x - n / 2) + "px",
-      top: Math.round(p.y - n - lift) + "px",
-    });
+    position(p, n + lift);
     animateSheep(p.node, s, a, d, p.vy, p.variant);
     if (p.bubble <= 0)
       p.node.querySelector("small")!.textContent =
@@ -785,16 +1053,10 @@ function render(p: Pet): void {
     : s === "Sing"
       ? Math.abs(Math.sin(a * 10)) * 10
       : 0;
-  Object.assign(p.node.style, {
-    width: n + "px",
-    height: n + "px",
-    left: p.x - n / 2 + "px",
-    top:
-      p.y -
-      n * [0.83, 0.83, 0.78, 0.72, 0.81, 0.79, 0.78, 0.87][frame] -
-      bounce +
-      "px",
-  });
+  position(
+    p,
+    n * [0.83, 0.83, 0.78, 0.72, 0.81, 0.79, 0.78, 0.87][frame] + bounce,
+  );
   const sprite = p.node.firstElementChild as HTMLElement;
   sprite.style.backgroundPosition =
     ((frame % 4) * 100) / 3 + "% " + (frame > 3 ? 100 : 0) + "%";
@@ -846,7 +1108,12 @@ function stop(): void {
 function reset(): void {
   stop();
   windows().forEach((w) => w.remove());
-  pets.splice(0).forEach((p) => p.node.remove());
+  pets.splice(0).forEach((p) => {
+    trails.get(p)?.(null);
+    p.node.remove();
+  });
+  nextChange = 6;
+  glide.clear();
   next = 3;
   const w = panel(0);
   panel(1);
@@ -964,7 +1231,7 @@ function scene(): void {
   } else if (name === "Shuffle") {
     shuffle(true);
   } else if (name === "Penguin") {
-    perch(p, w);
+    if (!p.base) perch(p, w);
     transform(p, 7);
     say(p, "Missed my ferry…");
   } else if (name === "Snowflake") {
@@ -991,8 +1258,8 @@ function scene(): void {
     setTimeout(() => {
       if (demo && target.isConnected) {
         release(target);
-        if (name === "Close window") target.remove();
-        else place(target, 6, height() * 0.6);
+        if (name === "Close window") retire(target);
+        else moveWindow(target, 6, height() * 0.6);
         ding();
       }
     }, 750);
@@ -1021,7 +1288,10 @@ function scene(): void {
     p.vy = -350;
     action(p, name);
   } else {
-    if (["Walk", "Run", "Sit", "Snack", "Drop", "Through"].includes(name))
+    if (
+      ["Walk", "Run", "Sit", "Snack", "Drop", "Through"].includes(name) &&
+      p.base !== w
+    )
       perch(p, w);
     doTrick(name);
     if (name === "Climb")
@@ -1047,7 +1317,10 @@ world.addEventListener("pointermove", (e) => {
     if (
       ["Walk", "Sleep", "Sit"].includes(p.state) &&
       p.cool <= 0 &&
-      Math.hypot(p.x - e.clientX, p.y - e.clientY + 100) < 85
+      Math.hypot(
+        p.x - e.clientX,
+        p.y - e.clientY + world.offsetTop + p.size / 2,
+      ) < 85
     ) {
       p.d = e.clientX < p.x ? -1 : 1;
       p.cool = 5;
@@ -1058,6 +1331,7 @@ world.addEventListener("pointermove", (e) => {
     }
 });
 window.onresize = () => {
+  glide.clear();
   windows().forEach((w) => {
     release(w);
     place(
@@ -1076,8 +1350,10 @@ void loadSheep().catch(() => {
 });
 let last = performance.now();
 function loop(t: number): void {
-  const dt = Math.min(0.05, (t - last) / 1000);
+  const dt = clamp((t - last) / 1000, 0.05);
   last = t;
+  freePlay(dt);
+  advanceWindows(dt);
   pets.forEach((p) => step(p, dt));
   greetFlock();
   requestAnimationFrame(loop);
