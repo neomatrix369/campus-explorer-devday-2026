@@ -117,7 +117,6 @@ function nextCarol(): void {
 }
 soundtrack.onended = nextCarol;
 el("#next-carol").onclick = nextCarol;
-volume.value = "55";
 document.body.append(soundtrack);
 const musicButton = el("#music");
 musicButton.title = "Choir · starts when you interact";
