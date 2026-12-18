@@ -22,7 +22,7 @@ function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   <path class="hand" d="M0 0V-20" stroke="#291538" stroke-width="3.5"/>
   <path class="hand" d="M0 5V-23" stroke="#dc142d" stroke-width="2.4"/>
   <circle r="3" fill="#8b2131"/></g>
-  <g transform="translate(1537 574) scale(.94 1.12)"><g class="rim">${bulbs.join("")}</g></g>`;
+  ${londonEye(bulbs.join(""))}${cityLights()}`;
   world.prepend(face);
   const hands = face.querySelectorAll(".hand");
   const london = new Intl.DateTimeFormat("en-GB", {
@@ -40,18 +40,7 @@ function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   }
   tick();
   setInterval(tick, 1000);
-  const spin = face
-    .querySelector(".rim")!
-    .animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], {
-      duration: 34000,
-      iterations: Infinity,
-    });
-  const motion = (): void => {
-    if (reduced.matches) spin.pause();
-    else spin.play();
-  };
-  reduced.addEventListener("change", motion);
-  motion();
+  illuminate(face, reduced);
   return face;
 }
 type Brush = CanvasRenderingContext2D;
@@ -357,4 +346,94 @@ function thames(c: Brush, scene: HTMLImageElement, t: number): void {
 
 export function skylineHeight(w: number, h: number): number {
   return w < 720 ? Math.min(h, w * 0.66) : h;
+}
+function londonEye(bulbs: string): string {
+  const cars = Array.from(
+    { length: 24 },
+    (_, i) => `
+    <g transform="rotate(${i * 15})">
+      <path d="M0 0L-10 -84 M0 0L10 -84" stroke="#ac8fdf" stroke-width="0.85" opacity=".68"/>
+      <path d="M0 -89V-98" stroke="#faab77" stroke-width="3"/>
+      <g transform="translate(0 -99) rotate(${-i * 15})"><g class="capsule">
+        <rect x="-9" y="-5" width="18" height="11" rx="4" fill="#b4446d" stroke="#ffc66b"/>
+        <rect x="-7" y="-4" width="14" height="6" rx="2" fill="${i % 4 ? "#ffe599" : "#9eefff"}"/>
+        <path d="M-3 -4V2 M3 -4V2" stroke="#702b60" stroke-width="1.6"/>
+      </g></g>
+    </g>`,
+  ).join("");
+  return `<clipPath id="eyeSky"><path d="M1425 442H1645V628L1628 642H1560L1537 666V684H1425Z"/></clipPath>
+  <g clip-path="url(#eyeSky)"><g transform="translate(1537 574) scale(.94 1.12)">
+    <circle r="108" fill="#05083f"/>
+    <g class="rim">${cars}
+      <circle r="86" fill="none" stroke="#ed6d64" stroke-width="6"/>
+      <circle r="89" fill="none" stroke="#ffdf93" stroke-width="1.8"/>
+      <circle r="83" fill="none" stroke="#ffbd77" stroke-width="1.8"/>
+      ${bulbs}
+    </g>
+    <path d="M-23 90L0 0L33 80 M0 0L7 88" stroke="#9c5781" fill="none" stroke-width="6"/>
+    <path d="M-23 90L0 0L33 80" stroke="#ffd395" fill="none" stroke-width="2"/>
+    <circle r="7" fill="#f69688" stroke="#ffeabe" stroke-width="2"/>
+  </g></g>`;
+}
+
+function cityLights(): string {
+  const windows = [
+    [98, 482],
+    [185, 472],
+    [196, 472],
+    [185, 492],
+    [196, 492],
+    [284, 514],
+    [376, 507],
+    [435, 511],
+    [450, 511],
+    [539, 516],
+    [549, 516],
+  ];
+  const homes = windows.map(
+    ([x, y], i) =>
+      `<rect class="lamp" x="${x * 1.74}" y="${y * 1.742}" width="${i === 0 ? 11 : 9}" height="12" fill="${i % 3 ? "#fffb99" : "#451936"}"/>`,
+  );
+  const distant = Array.from({ length: 65 }, (_, i) => {
+    const x = 505 + i * 14.3,
+      y = 682 + sin(i * 6.6) * 12;
+    return `<g class="lamp" transform="translate(${x} ${y})"><circle r="8" fill="#ff9a40" opacity=".23"/><circle r="2.4" fill="${i % 5 ? "#fff6aa" : "#b6fdff"}"/></g>`;
+  });
+  return homes.join("") + distant.join("");
+}
+
+function illuminate(face: SVGSVGElement, reduced: MediaQueryList): void {
+  const spin = [...face.querySelectorAll(".rim,.capsule")].map((node, i) =>
+    node.animate(
+      [
+        { transform: "rotate(0deg)" },
+        { transform: `rotate(${i ? -360 : 360}deg)` },
+      ],
+      { duration: 34000, iterations: Infinity },
+    ),
+  );
+  const lamps = [...face.querySelectorAll(".lamp")].map((node, i) =>
+    node.animate(
+      [
+        { opacity: 0.06 },
+        { opacity: 0.92 },
+        { opacity: 0.54 },
+        { opacity: 0.85 },
+        { opacity: 0.06 },
+      ],
+      {
+        duration: 1800 + ((i * 563) % 3200),
+        delay: -i * 877,
+        iterations: Infinity,
+        easing: "ease-in-out",
+      },
+    ),
+  );
+  const motion = (): void => {
+    for (const a of [...spin, ...lamps])
+      if (reduced.matches) a.pause();
+      else a.play();
+  };
+  reduced.addEventListener("change", motion);
+  motion();
 }
