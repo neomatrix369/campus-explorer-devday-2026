@@ -798,3 +798,11 @@ aside b {
   header button, #next-carol { padding-inline: 1px; }
   #volume { width: 36px; }
 }
+
+.credits a.kudos strong {
+  font-size: clamp(13px, 5cqw, 18px);
+  color: #fff4da;
+}
+@media (max-width: 720px) {
+  .credits a.kudos strong { font-size: 13px; }
+}

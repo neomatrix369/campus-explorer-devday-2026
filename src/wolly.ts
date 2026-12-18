@@ -100,11 +100,11 @@ function toggle(id: string, change: (on: boolean) => void): void {
   };
 }
 const carols = [
+  ["Silent Night", "/audio/winter.mp3?v=full-choir-1"],
+  ["Hark! The Herald Angels Sing", "/audio/hark.mp3"],
   ["Joy to the World", "/audio/joy.mp3"],
   ["Good King Wenceslas", "/audio/king.mp3"],
-  ["Silent Night", "/audio/winter.mp3?v=full-choir-1"],
   ["Here We Come A-Wassailing", "/audio/wassail.mp3"],
-  ["Hark! The Herald Angels Sing", "/audio/hark.mp3"],
 ];
 let carol = 0;
 const soundtrack = new Audio();
@@ -413,16 +413,36 @@ function gesture(
 }
 
 const credits = [
+  [
+    "https://x.com/bargues_sofia/status/2116955898455228644",
+    "@bargues_sofia · London",
+    "“Huge thanks for making it such a special experience!”",
+  ],
   ["codex-ldn-3", "July meetup", "Andy Tyler & Vaibhav Srivastav"],
+  [
+    "https://x.com/franmoretti_/status/2117323114011037726",
+    "@franmoretti_ · London",
+    "“Huge thanks to @Andy_AJT @paw_lean for organizing!”",
+  ],
   [
     "codex-hack-ldn",
     "OpenAI Build Week",
     "Andy Tyler, Oscar Falemara & Vaibhav Srivastav",
   ],
   [
+    "https://x.com/lukadadiani/status/2117337991156822047",
+    "@lukadadiani · London",
+    "“Huge thanks to @andy_ajt @oscarfalll @paw_lean for hosting.”",
+  ],
+  [
     "dde-ldn-hack",
     "DevDay London",
     "Andy Tyler, Oscar Falemara, Pauline P. Narvas & Boris",
+  ],
+  [
+    "https://x.com/borvibe/status/2132532791858389149",
+    "@borvibe · Paris",
+    "“Thanks @OpenAIDevs for supporting these amazing Paris Builders!!!”",
   ],
   [
     "pempc3z0",
@@ -447,11 +467,13 @@ function rotateCredits(w: HTMLElement): void {
   function show(delta: number): void {
     index = (index + delta + credits.length) % credits.length;
     const [event, title, names] = credits[index];
-    link.href = "https://luma.com/" + event;
+    const quote = event.startsWith("https://x.com/");
+    link.href = quote ? event : "https://luma.com/" + event;
+    link.classList.toggle("kudos", quote);
     link.querySelector("span")!.textContent = title + " ↗";
     link.querySelector("strong")!.textContent = names;
     w.querySelector("small")!.textContent =
-      "THANK YOU • " + (index + 1) + " / " + credits.length;
+      (quote ? "👏 KUDOS • " : "THANK YOU • ") + (index + 1) + " / " + credits.length;
     if (!reduced.matches)
       link.animate(
         [
