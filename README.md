@@ -86,3 +86,4 @@ Loop MP4 plays a local video on repeat in the film window. The file stays on you
 The film window fits the full X video and its controls as you resize it. Andy’s post opens from the link above the film.
 Tap empty sky for fireworks. Big Ben follows London time. Snow, the aurora, wheel lights, double-deckers and Thames reflections animate unless reduced motion is enabled.
 Watch the London Eye cabins stay upright as the wheel turns. Cottage windows and distant lights brighten and fade independently.
+Follow the passenger ferry on the Thames. Look for silhouettes passing behind warm windows and twinkling trees in both the skyline and London.png.

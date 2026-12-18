@@ -1,4 +1,4 @@
-import { londonNight, skylineHeight } from "./wollyNight";
+import { londonNight, skylineHeight, streetWindows } from "./wollyNight";
 import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
 import { loadSheep, animateSheep } from "./wollySprites";
@@ -94,7 +94,7 @@ for (let i = 0; i < 85; i++) {
   world.append(f);
 }
 const panels = [
-  ["London.png", "bus", ""],
+  ["London.png", "bus", streetWindows()],
   [
     "Wish list",
     "note",

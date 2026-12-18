@@ -537,3 +537,142 @@ aside b {
   width: 15px;
   height: 15px;
 }
+
+.bus {
+  position: relative;
+  overflow: hidden;
+}
+.room-light,
+.warm-halo,
+.glint {
+  animation: room-glow var(--period) ease-in-out var(--offset) infinite;
+}
+.warm-halo {
+  animation-name: halo;
+}
+.glint {
+  animation-name: twinkle;
+}
+.wake {
+  animation: ripple 1.4s linear infinite;
+}
+@keyframes room-glow {
+  0%,
+  100% {
+    fill: #a14116;
+    opacity: 0.78;
+  }
+  24% {
+    fill: #ffb133;
+    opacity: 0.68;
+  }
+  44% {
+    fill: #fff4a1;
+    opacity: 0.84;
+  }
+  52% {
+    fill: #ffd478;
+    opacity: 0.68;
+  }
+  64% {
+    fill: #ffed8b;
+    opacity: 0.84;
+  }
+  83% {
+    fill: #df7524;
+    opacity: 0.67;
+  }
+}
+@keyframes halo {
+  0%,
+  100% {
+    opacity: 0.07;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  55% {
+    opacity: 0.54;
+  }
+  68% {
+    opacity: 0.75;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.08;
+  }
+  42% {
+    opacity: 0.98;
+  }
+  54% {
+    opacity: 0.69;
+  }
+  66% {
+    opacity: 0.84;
+  }
+}
+.passerby {
+  animation: walk-past 9s linear infinite;
+}
+@keyframes walk-past {
+  0%,
+  12% {
+    transform: translateX(-55px);
+  }
+  23% {
+    transform: translate(44px, 2px);
+  }
+  26% {
+    transform: translate(53px, 0);
+  }
+  38%,
+  68% {
+    transform: translateX(155px);
+  }
+  83% {
+    transform: translate(39px, 1px);
+  }
+  95%,
+  100% {
+    transform: translateX(-55px);
+  }
+}
+
+.fairy {
+  animation: fairy-glow 2s ease-in-out infinite;
+}
+@keyframes fairy-glow {
+  0%,
+  100% {
+    opacity: 0.06;
+  }
+  34% {
+    opacity: 1;
+  }
+  53% {
+    opacity: 0.46;
+  }
+  69% {
+    opacity: 0.86;
+  }
+}
+@keyframes ripple {
+  to {
+    stroke-dashoffset: 58;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glint,
+  .room-light,
+  .warm-halo,
+  .fairy,
+  .passerby,
+  .ferry {
+    display: none;
+  }
+  .wake {
+    animation: none;
+  }
+}

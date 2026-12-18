@@ -8,3 +8,4 @@ Verified muted looping across Reset and returning to the X post in Chrome using 
 Fit the official X media player to the available film window on desktop and mobile.
 London skyline • Chrome 1280 and 390 • clock and wheel moving, reduced motion checked, no sideways overflow • 19 tests passed.
 Chrome 1280 and 390 • rotating wheel, upright capsules, changing window opacity verified • 19 tests passed.
+Thames ferry and lighting • Chrome 1280 and 390 • boat position, warm panes, skyline glow and fairy light brightness changed, no overflow • 19 tests passed.

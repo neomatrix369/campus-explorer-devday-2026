@@ -22,7 +22,7 @@ function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   <path class="hand" d="M0 0V-20" stroke="#291538" stroke-width="3.5"/>
   <path class="hand" d="M0 5V-23" stroke="#dc142d" stroke-width="2.4"/>
   <circle r="3" fill="#8b2131"/></g>
-  ${londonEye(bulbs.join(""))}${cityLights()}`;
+  ${londonEye(bulbs.join(""))}${cityLights()}${riverBoat()}${snowTrees()}`;
   world.prepend(face);
   const hands = face.querySelectorAll(".hand");
   const london = new Intl.DateTimeFormat("en-GB", {
@@ -41,6 +41,7 @@ function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   tick();
   setInterval(tick, 1000);
   illuminate(face, reduced);
+  varyShadows(world);
   return face;
 }
 type Brush = CanvasRenderingContext2D;
@@ -222,6 +223,7 @@ export function londonNight(
   const scene = new Image();
   scene.src = getComputedStyle(world).backgroundImage.slice(5, -2);
   const face = landmarks(world, reduced);
+  const boat = face.querySelector<SVGElement>(".ferry")!;
   let scaleY = 1;
   world.prepend(canvas);
   const c = canvas.getContext("2d")!,
@@ -259,6 +261,7 @@ export function londonNight(
   return (dt) => {
     if (reduced.matches || !canvas.width || !canvas.height) return;
     t += dt;
+    sail(boat, t);
     if (t >= next) {
       bursts.push({
         x: 0.18 + Math.random() * 0.64,
@@ -376,32 +379,6 @@ function londonEye(bulbs: string): string {
   </g></g>`;
 }
 
-function cityLights(): string {
-  const windows = [
-    [98, 482],
-    [185, 472],
-    [196, 472],
-    [185, 492],
-    [196, 492],
-    [284, 514],
-    [376, 507],
-    [435, 511],
-    [450, 511],
-    [539, 516],
-    [549, 516],
-  ];
-  const homes = windows.map(
-    ([x, y], i) =>
-      `<rect class="lamp" x="${x * 1.74}" y="${y * 1.742}" width="${i === 0 ? 11 : 9}" height="12" fill="${i % 3 ? "#fffb99" : "#451936"}"/>`,
-  );
-  const distant = Array.from({ length: 65 }, (_, i) => {
-    const x = 505 + i * 14.3,
-      y = 682 + sin(i * 6.6) * 12;
-    return `<g class="lamp" transform="translate(${x} ${y})"><circle r="8" fill="#ff9a40" opacity=".23"/><circle r="2.4" fill="${i % 5 ? "#fff6aa" : "#b6fdff"}"/></g>`;
-  });
-  return homes.join("") + distant.join("");
-}
-
 function illuminate(face: SVGSVGElement, reduced: MediaQueryList): void {
   const spin = [...face.querySelectorAll(".rim,.capsule")].map((node, i) =>
     node.animate(
@@ -412,28 +389,233 @@ function illuminate(face: SVGSVGElement, reduced: MediaQueryList): void {
       { duration: 34000, iterations: Infinity },
     ),
   );
-  const lamps = [...face.querySelectorAll(".lamp")].map((node, i) =>
-    node.animate(
-      [
-        { opacity: 0.06 },
-        { opacity: 0.92 },
-        { opacity: 0.54 },
-        { opacity: 0.85 },
-        { opacity: 0.06 },
-      ],
-      {
-        duration: 1800 + ((i * 563) % 3200),
-        delay: -i * 877,
-        iterations: Infinity,
-        easing: "ease-in-out",
-      },
-    ),
-  );
   const motion = (): void => {
-    for (const a of [...spin, ...lamps])
+    for (const a of spin)
       if (reduced.matches) a.pause();
       else a.play();
   };
   reduced.addEventListener("change", motion);
   motion();
+}
+type Pane = [number, number, number, number];
+function panes(rooms: Pane[]): string {
+  return rooms
+    .map(
+      (
+        [x, y, w, h],
+        i,
+      ) => `<g transform="translate(${x} ${y})" style="--period:${4.6 + (i % 5) * 0.95}s;--offset:-${i * 2.32 + 0.7}s">
+    <ellipse class="warm-halo" cx="${w / 2}" cy="${h / 2}" rx="${w * 1.5}" ry="${h * 1.25}" fill="url(#lamplight)"/>
+    <rect class="room-light" width="${w}" height="${h}" rx="1.5"/>
+    ${passerby(w, h)}
+    <path d="M0 ${h * 0.45}h${w} M${w / 2} 0v${h}" stroke="#4a2132" stroke-width="${Math.max(1, w * 0.073)}"/>
+  </g>`,
+    )
+    .join("");
+}
+
+export function streetWindows(): string {
+  const homes: Pane[] = [
+    [6, 32, 15, 40],
+    [41, 27, 16, 22],
+    [136, 25, 13, 46],
+    [207, 58, 18, 42],
+    [235, 62, 17, 43],
+    [292, 86, 13, 22],
+    [135, 117, 14, 31],
+    [17, 187, 38, 37],
+    [77, 193, 29, 33],
+    [555, 160, 10, 24],
+    [572, 159, 9, 25],
+  ];
+  const tree = [
+    [178, 104],
+    [184, 121],
+    [169, 135],
+    [190, 143],
+    [162, 160],
+    [181, 167],
+    [198, 179],
+    [151, 185],
+    [172, 197],
+    [189, 211],
+    [148, 215],
+    [162, 234],
+    [177, 230],
+    [194, 241],
+    [139, 252],
+    [158, 262],
+    [184, 265],
+    [73, 135],
+    [51, 153],
+    [89, 165],
+    [30, 168],
+  ];
+  const lights = [
+    [66, 76],
+    [180, 85],
+    [456, 293],
+    [543, 290],
+    [624, 192],
+    [692, 187],
+  ];
+  return `<svg viewBox="0 0 700 394" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">${panes(homes)}${glints(lights, 1.25)}${fairyLights(tree, 3.3)}</svg>`;
+}
+function glints(points: number[][], scale: number): string {
+  return points
+    .map(
+      ([x, y], i) => `<g transform="translate(${x} ${y}) scale(${scale})">
+   <g class="glint" style="--period:${4.3 + (i % 7) * 0.53}s;--offset:-${i * 1.37}s">
+     <circle r="26" fill="url(#lamplight)"/>
+     <path d="M0 -7L2 -2L7 0L2 2L0 7L-2 2L-7 0L-2 -2Z" fill="${i % 4 ? "#fff6ae" : "#a7faff"}"/>
+     <circle r="3.6" fill="white"/>
+   </g></g>`,
+    )
+    .join("");
+}
+
+function cityLights(): string {
+  const homes: Pane[] = [
+    [169, 838, 23, 41],
+    [322, 822, 45, 66],
+    [491, 888, 21, 28],
+    [652, 882, 19, 21],
+    [756, 898, 37, 28],
+    [934, 902, 29, 27],
+    [1209, 916, 27, 23],
+    [1350, 867, 31, 49],
+
+    [1565, 680, 9, 14],
+    [1591, 669, 10, 18],
+    [1313, 658, 10, 15],
+    [1353, 653, 9, 16],
+    [1402, 650, 10, 18],
+    [241, 664, 9, 18],
+    [310, 673, 10, 19],
+    [438, 669, 12, 21],
+  ];
+  const lamps = [
+    [236, 703],
+    [295, 717],
+    [378, 700],
+    [480, 697],
+    [555, 690],
+    [609, 682],
+    [682, 698],
+    [747, 650],
+    [782, 610],
+    [834, 671],
+    [900, 659],
+    [963, 651],
+    [1031, 679],
+    [1074, 646],
+    [1122, 659],
+    [1217, 667],
+    [1276, 678],
+    [1332, 674],
+    [1380, 686],
+    [1435, 671],
+    [1582, 688],
+    [1612, 676],
+  ];
+  return `<defs><radialGradient id="lamplight"><stop stop-color="#fff9ac"/><stop offset=".35" stop-color="#ffb02f" stop-opacity=".68"/><stop offset="1" stop-color="#ff7900" stop-opacity="0"/></radialGradient></defs>${panes(homes)}${glints(lamps, 1)}`;
+}
+
+function riverBoat(): string {
+  return `<g class="ferry">
+    <path d="M-48 0L-132 6M-41 3L-110 14M-42 6L-82 17" stroke="#a8e7ff" stroke-width="3" fill="none" stroke-dasharray="12 6 4 7" class="wake"/>
+    <path d="M-38 9H34M-28 15H16M-9 21H26" stroke="#ffc75b" opacity=".72" stroke-width="3" class="wake"/>
+    <g stroke="#16153e" stroke-width="2">
+      <path d="M-50 -10H56L42 4H-43Z" fill="#df324a"/>
+      <path d="M-39 -11V-29H31L43 -11Z" fill="#fff0cd"/>
+      <path d="M4 -29V-40H23L29 -29Z" fill="#ffc659"/>
+      <path d="M-24 -29V-44H-13V-29" fill="#e1334c"/>
+      <path d="M-29 -20H29" stroke="#49376d" stroke-width="12"/>
+      <path d="M-28 -20H30" stroke="#ffdf65" stroke-width="8" stroke-dasharray="8 4"/>
+      <path d="M-46 -6H49" stroke="#ffedb3" stroke-width="3"/>
+      <circle cx="-33" cy="-6" r="5" fill="#ed3936" stroke="white"/>
+    </g>
+    <circle cx="49" cy="-11" r="12" fill="url(#lamplight)"/><circle cx="49" cy="-11" r="3" fill="white"/>
+    <path d="M-56 4H46" stroke="#ceffff" stroke-width="2"/>
+  </g>`;
+}
+
+function sail(boat: SVGElement, t: number): void {
+  const phase = (t + 5) % 28;
+  const u = phase < 14 ? phase / 14 : 2 - phase / 14;
+  boat.setAttribute(
+    "transform",
+    `translate(${825 + u * 606} ${794 + 17 * sin(PI * u) + 2 * sin(t * 3)}) scale(${phase < 14 ? 1 : -1} 1)`,
+  );
+  boat.style.opacity = String(Math.min(1, u * 9, (1 - u) * 9));
+}
+function passerby(w: number, h: number): string {
+  const duration = 6 + Math.random() * 7;
+  const delay = -duration * Math.random();
+  return `<svg width="${w}" height="${h}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="hidden">
+  <g class="passerby" style="animation-duration:${duration}s;animation-delay:${delay}s" fill="#21132d" opacity=".9">
+    <ellipse cx="0" cy="41" rx="${Math.min(31, (16 * h) / w)}" ry="16"/>
+    <path d="M-10 51H10L12 57Q39 61 41 74L48 107H-46L-41 76Q-38 61 -11 57Z"/>
+  </g></svg>`;
+}
+
+function varyShadows(world: HTMLElement): void {
+  world.addEventListener("animationiteration", (event) => {
+    const person = event.target;
+    if (event.animationName !== "walk-past" || !(person instanceof SVGElement))
+      return;
+    person.style.animationPlayState = "paused";
+    setTimeout(() => {
+      if (person.isConnected) person.style.animationPlayState = "running";
+    }, Math.random() * 4800);
+  });
+}
+
+function fairyLights(points: number[][], r: number): string {
+  return points
+    .map(
+      (
+        [x, y],
+        i,
+      ) => `<g class="fairy" transform="translate(${x} ${y})" style="animation-duration:${1.55 + (i % 5) * 0.38}s;animation-delay:-${i * 0.73}s" fill="${["#ff3e42", "#ffe567", "#40ffae", "#fff6aa"][i % 4]}">
+    <circle r="${r * 3}" opacity=".27"/><circle r="${r * 1.4}"/><circle r="${r * 0.67}" fill="#fffbe2"/>
+  </g>`,
+    )
+    .join("");
+}
+function snowTrees(): string {
+  const lights = [
+    [39, 628],
+    [27, 653],
+    [48, 669],
+    [15, 684],
+    [54, 702],
+    [24, 716],
+    [76, 733],
+    [10, 748],
+    [38, 771],
+    [86, 791],
+    [56, 811],
+    [14, 826],
+    [94, 845],
+    [31, 861],
+    [109, 882],
+    [62, 900],
+    [19, 913],
+    [167, 930],
+    [1652, 622],
+    [1640, 654],
+    [1662, 677],
+    [1629, 707],
+    [1657, 737],
+    [1616, 759],
+    [1640, 785],
+    [1594, 804],
+    [1662, 827],
+    [1617, 856],
+    [1554, 889],
+    [1655, 893],
+    [1622, 929],
+  ];
+  return fairyLights(lights, 4.4);
 }
