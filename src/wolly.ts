@@ -99,9 +99,24 @@ function toggle(id: string, change: (on: boolean) => void): void {
     change(on);
   };
 }
-const soundtrack = new Audio("/audio/winter.mp3?v=full-choir-1");
+const carols = [
+  ["Joy to the World", "/audio/joy.mp3"],
+  ["Good King Wenceslas", "/audio/king.mp3"],
+  ["Silent Night", "/audio/winter.mp3?v=full-choir-1"],
+  ["Here We Come A-Wassailing", "/audio/wassail.mp3"],
+  ["Hark! The Herald Angels Sing", "/audio/hark.mp3"],
+];
+let carol = 0;
+const soundtrack = new Audio();
+soundtrack.src = carols[carol][1];
 soundtrack.preload = "none";
-soundtrack.loop = true;
+function nextCarol(): void {
+  carol = (carol + 1) % carols.length;
+  soundtrack.src = carols[carol][1];
+  playMusic(true);
+}
+soundtrack.onended = nextCarol;
+el("#next-carol").onclick = nextCarol;
 volume.value = "55";
 document.body.append(soundtrack);
 const musicButton = el("#music");
@@ -109,7 +124,10 @@ musicButton.title = "Choir · starts when you interact";
 function playMusic(on: boolean): void {
   if (on) unlockAudio();
   musicButton.ariaPressed = String(on);
-  musicButton.title = on ? "Pause the choir" : "Play the choir";
+  const title = carols[carol][0];
+  el("#carol").textContent = on ? title : "";
+  musicButton.title = (on ? "Pause " : "Play ") + title;
+  el("#next-carol").title = "Next carol · " + carols[(carol + 1) % carols.length][0];
   if (!on) {
     soundtrack.pause();
 
@@ -135,7 +153,7 @@ function startMusic(event: Event): void {
   document.removeEventListener("keydown", startMusic, true);
   if (
     event.target instanceof Element &&
-    event.target.closest("#music,#sound,#volume,a,video")
+    event.target.closest("#music,#next-carol,#sound,#volume,a,video")
   )
     return;
   playMusic(true);

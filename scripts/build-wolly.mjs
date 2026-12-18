@@ -18,7 +18,9 @@ for (const [name, from, to] of [
 }
 await cp("public/wolly", out + "/wolly", { recursive: true });
 await mkdir(out + "/audio", { recursive: true });
-await cp("public/audio/winter.mp3", out + "/audio/winter.mp3");
+for (const track of ["winter", "joy", "king", "wassail", "hark"]) {
+  await cp("public/audio/" + track + ".mp3", out + "/audio/" + track + ".mp3");
+}
 await writeFile(
   out + "/index.html",
   (await readFile("wolly.html", "utf8"))

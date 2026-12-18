@@ -765,3 +765,36 @@ aside b {
 .pet .sprite {
   translate: var(--greeting, none);
 }
+
+#carol {
+  color: #ffe291;
+  text-align: right;
+  font-size: 13px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#next-carol { padding-inline: 7px; }
+@media (max-width: 1080px) {
+  #carol { display: none; }
+}
+@media (max-width: 570px) {
+  header strong, #music span { display: none; }
+  #next-carol { padding-inline: 4px; }
+  header { gap: 2px; }
+}
+@media (max-width: 860px) {
+  header button { padding-inline: 6px; }
+  header strong { margin-right: 0; }
+}
+@media (max-width: 720px) {
+  header strong { display: none; }
+}
+@media (max-width: 445px) {
+  header button { padding-inline: 3px; }
+}
+@media (max-width: 350px) {
+  header button, #next-carol { padding-inline: 1px; }
+  #volume { width: 36px; }
+}
