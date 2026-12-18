@@ -84,3 +84,4 @@ During free play, untouched windows can glide and temporary windows can appear o
 
 Loop MP4 plays a local video on repeat in the film window. The file stays on your device. Select Show tweet to return to the embedded X player, which handles its own playback.
 The film window fits the full X video and its controls as you resize it. Andy’s post opens from the link above the film.
+Tap empty sky for fireworks. Big Ben follows London time. Snow, the aurora, wheel lights, double-deckers and Thames reflections animate unless reduced motion is enabled.

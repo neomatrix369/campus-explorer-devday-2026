@@ -1,3 +1,4 @@
+import { londonNight, skylineHeight } from "./wollyNight";
 import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
 import { loadSheep, animateSheep } from "./wollySprites";
@@ -349,16 +350,24 @@ function pinWindows(): void {
     world.querySelector<HTMLElement>(".credits")?.parentElement ?? panel(-2);
   const a = Math.min(
     W - 20,
-    small ? 342 : Math.max(288, Math.min(410, W * 0.315)),
+    small ? Math.min(342, W * 0.72) : Math.max(288, Math.min(410, W * 0.315)),
   );
   const b = Math.min(H - 12, Math.max(205, a / 2 + (small ? 74 : 86)));
-  const c = small ? Math.min(320, W - 22) : Math.min(362, W * 0.36);
-  const h = small ? Math.min(174, H * 0.27) : 187;
-  place(film, W - a - 10, small ? H - b - 9 : Math.max(9, (H - b) * 0.4), a, b);
+  const c = small ? Math.min(320, W * 0.74) : Math.min(362, W * 0.36);
+  const h = small ? Math.min(145, H * 0.23) : 187;
+  const bottom =
+    H - Math.min(skylineHeight(W, H) * 0.35, Math.max(9, H - b - h - 125));
+  place(
+    film,
+    small ? (W - a) / 2 : W - a - 10,
+    small ? bottom - b : Math.max(9, H * 0.47 - b),
+    a,
+    b,
+  );
   place(
     thanks,
-    small ? 11 : W * 0.18,
-    small ? H - b - h - 20 : H - h - 24,
+    small ? (W - c) / 2 : W * 0.18,
+    small ? bottom - b - h - 9 : H - h - 24,
     c,
     h,
   );
@@ -540,7 +549,7 @@ function panel(index: number): HTMLElement {
               0.05 * W,
               Math.max(8, H * 0.115),
               W * 0.8,
-              Math.max(110, H * 0.19),
+              Math.max(110, H * 0.165),
             ],
             [W * 0.39, H * 0.69, W * 0.56, 143],
             [0.1 * W, H * 0.49, W * 0.68, H * 0.17],
@@ -1485,10 +1494,12 @@ reset();
 void loadSheep().catch(() => {
   status.textContent = "Offline · using winter artwork";
 });
+const paintNight = londonNight(world, reduced);
 let last = performance.now();
 function loop(t: number): void {
   const dt = clamp((t - last) / 1000, 0.05);
   last = t;
+  paintNight(dt);
   freePlay(dt);
   advanceWindows(dt);
   pets.forEach((p) => step(p, dt));
