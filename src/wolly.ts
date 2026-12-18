@@ -1,4 +1,4 @@
-import { londonNight, skylineHeight, streetWindows } from "./wollyNight";
+import { cathedralX, londonNight, skylineHeight, streetWindows } from "./wollyNight";
 import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
 import { loadSheep, animateSheep, greetingLength } from "./wollySprites";
@@ -18,6 +18,36 @@ let audio: AudioContext | undefined,
   z = 1;
 const volume = document.querySelector<HTMLInputElement>("#volume")!;
 let musicGain: GainNode | undefined;
+let updateChoir = (): void => {};
+function cathedralChoir(ctx: AudioContext, gain: GainNode): () => void {
+  const distance = ctx.createBiquadFilter();
+  distance.type = "highshelf";
+  distance.frequency.value = 3200;
+  distance.gain.value = -3;
+  const direction = ctx.createStereoPanner();
+  direction.pan.value = 2 * cathedralX / 1672 - 1;
+  const meter = ctx.createAnalyser();
+  meter.fftSize = 512;
+  gain.connect(distance).connect(direction).connect(meter).connect(ctx.destination);
+  const samples = new Float32Array(meter.fftSize);
+  const dome = el(".cathedral");
+  let brightness = 0;
+  let next = 0;
+  return () => {
+    if (ctx.currentTime < next) return;
+    next = ctx.currentTime + 0.05;
+    const playing = !soundtrack.paused && !soundtrack.muted && volume.valueAsNumber > 0;
+    let target = 0;
+    if (playing) {
+      meter.getFloatTimeDomainData(samples);
+      let peak = 0;
+      for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+      target = Math.min(1, peak * 24);
+    }
+    brightness = playing ? brightness * .78 + target * .22 : 0;
+    dome.setAttribute("opacity", String(reduced.matches ? (playing ? .4 : 0) : brightness));
+  };
+}
 function unlockAudio(): void {
   if (!audio) {
     audio = new AudioContext();
@@ -25,10 +55,8 @@ function unlockAudio(): void {
     syncEffects();
     musicGain = audio.createGain();
     musicGain.gain.value = volume.valueAsNumber / 100;
-    audio
-      .createMediaElementSource(soundtrack)
-      .connect(musicGain)
-      .connect(audio.destination);
+    audio.createMediaElementSource(soundtrack).connect(musicGain);
+    updateChoir = cathedralChoir(audio, musicGain);
   }
   if (audio.state !== "running") void audio.resume();
 }
@@ -759,7 +787,7 @@ function panel(index: number): HTMLElement {
           ][index]
         : [
             [W * 0.13, H * 0.19, W * 0.3, Math.min(H * 0.36, W * 0.16 + 40)],
-            [W * 0.45, H * 0.43, W * 0.2, 158],
+            [W * 0.51, H * 0.43, W * 0.155, 158],
             [W * 0.45, H * 0.17, W * 0.2, 145],
           ][index];
   place(w, x, y, a, b);
@@ -1818,6 +1846,7 @@ function loop(t: number): void {
   const dt = clamp((t - last) / 1000, 0.05);
   last = t;
   paintNight(dt);
+  updateChoir();
   freePlay(dt);
   advanceWindows(dt);
   pets.forEach((p) => step(p, dt));

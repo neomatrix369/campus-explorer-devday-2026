@@ -1,3 +1,12 @@
+export const cathedralX = 792;
+const cathedral = `<g class="cathedral" transform="translate(${cathedralX} 593)" opacity="0">
+  <ellipse cy="58" rx="42" ry="29" fill="url(#lamplight)" opacity=".62"/>
+  <g class="hymn" fill="#ffe596" stroke="#673d54" stroke-width=".8">
+    <path d="M-4 0v-15l12-3v15q0 5-5 5t-2-5q2-2 5-1v-10l-8 2v13q0 5-5 5t-2-5q2-2 5-1Z"/>
+    <path d="M0 0v-16l7 5v3l-5-3V1q0 5-5 5t-2-5q2-2 5-1Z"/>
+  </g>
+</g>`;
+
 // Match the landmark coordinates to the London wallpaper's original pixels.
 function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   const face = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -22,7 +31,7 @@ function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   <path class="hand" d="M0 0V-20" stroke="#291538" stroke-width="3.5"/>
   <path class="hand" d="M0 5V-23" stroke="#dc142d" stroke-width="2.4"/>
   <circle r="3" fill="#8b2131"/></g>
-  ${londonEye(bulbs.join(""))}${cityLights()}${riverBoat()}${snowTrees()}`;
+  ${londonEye(bulbs.join(""))}${cityLights()}${cathedral}${riverBoat()}${snowTrees()}`;
   world.prepend(face);
   const hands = face.querySelectorAll(".hand");
   const london = new Intl.DateTimeFormat("en-GB", {
