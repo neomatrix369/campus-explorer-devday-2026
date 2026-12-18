@@ -94,3 +94,5 @@ Wolly wears lights and a bell in December. The garland and animated tree bulbs f
 Sound includes waves and a horn as the ferry leaves. Choose Tricks → Black sheep to see the original two-sheep greeting and blush. Add sheep creates a separate roaming companion.
 
 The Community window rotates through event credits and short thank-you quotes from London and Paris. Select a quote to open its original X post, or use the arrows to browse.
+
+Making Wolly rotates through the tools, artwork, sound and release process. Use its arrows to browse or View code to open the [browser source](https://github.com/neomatrix369/neomatrix369.github.io/tree/main/pet-wolly/source). Panels restores the window after minimising it.

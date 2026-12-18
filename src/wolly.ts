@@ -460,22 +460,60 @@ const creditsPanel = [
   "credits",
   '<a target="_blank" rel="noopener noreferrer"><span></span><strong></strong></a><div><button aria-label="Previous shout-out">‹</button><small></small><button aria-label="Next shout-out">›</button></div>',
 ];
+const making = [
+  ["Built with OpenAI Codex", "GPT-6.3 Astra · Medium reasoning effort"],
+  ["A sheep escapes the desktop", "We took a Swift pet from macOS into a browser tab."],
+  ["Same sheep, same pace", "Wolly uses LiL_Stenly’s original eSheep sheet and 57 clips."],
+  ["The windows are the playground", "Drag a ledge away and gravity takes over. Catch Wolly mid-fall!"],
+  ["One step at a time", "We fixed a loop so Wolly can walk upside down without stumbling."],
+  ["A desktop with a life of its own", "Windows drift, open and close quietly while Wolly explores."],
+  ["Show me what you can do", "A 31-step demo hands the stage back to free play."],
+  ["Nose to nose", "The black sheep leans in. Golden Wolly blushes."],
+  ["A little Shipmas magic", "Andy Tyler’s penguin film inspired Wolly’s costume change."],
+  ["Snowy London in pixels", "ImageGen helped create the winter artwork and penguin sprites."],
+  ["Make London feel alive", "The Eye turns, Big Ben ticks and a red bus crosses the bridge."],
+  ["Watch the Thames", "A passenger boat sounds its horn and leaves ripples in its wake."],
+  ["Someone’s home", "Shadows pass behind warm glass. Tiny lights wink on the bus."],
+  ["Slow down the sky", "The moon and stars drift at one fifth of their first speed."],
+  ["A choir in the distance", "Five US Army Chorus carols play softly over faint waves."],
+  ["Tap the sky", "Fireworks, constellations and swirling snow light up the night."],
+  ["Christmas comes and goes", "Wolly’s festive lights fade as January arrives."],
+  ["Built together in London", "The Community window shares thanks from builders in London and Paris."],
+  ["Under the wool", "TypeScript moves the sheep. SVG lights London. Web Audio makes waves."],
+  ["Check every little detail", "We used Playwright and Chrome to check motion, sound and screen sizes."],
+  ["One build, two homes", "We ship the same esbuild bundle to GitHub Pages and ChatGPT Sites."],
+  ["Ready for the big screen", "We captured Wolly’s greeting as a GIF and an MP4 for sharing."],
+];
+const makingPanel = [
+  "Making Wolly",
+  "credits making",
+  '<div class="story"><span></span><strong></strong></div><div><button aria-label="Previous build detail">‹</button><small></small><button aria-label="Next build detail">›</button><a href="https://github.com/neomatrix369/neomatrix369.github.io/tree/main/pet-wolly/source" target="_blank" rel="noopener noreferrer">View code ↗</a></div>',
+];
 function rotateCredits(w: HTMLElement): void {
-  const link = w.querySelector("a")!;
-  const [prev, next] = w.querySelectorAll<HTMLButtonElement>("aside button");
+  const body = w.querySelector("aside")!;
+  const story = body.classList.contains("making");
+  const count = story ? making.length : credits.length;
+  const card = body.firstElementChild as HTMLElement;
+  const [prev, next] = body.querySelectorAll("button");
   let index = 0;
   function show(delta: number): void {
-    index = (index + delta + credits.length) % credits.length;
-    const [event, title, names] = credits[index];
-    const quote = event.startsWith("https://x.com/");
-    link.href = quote ? event : "https://luma.com/" + event;
-    link.classList.toggle("kudos", quote);
-    link.querySelector("span")!.textContent = title + " ↗";
-    link.querySelector("strong")!.textContent = names;
-    w.querySelector("small")!.textContent =
-      (quote ? "👏 KUDOS • " : "THANK YOU • ") + (index + 1) + " / " + credits.length;
+    index = (index + delta + count) % count;
+    let heading: string, text: string;
+    let prefix = "";
+    if (card instanceof HTMLAnchorElement) {
+      const [event, title, names] = credits[index];
+      const quote = event.startsWith("https://x.com/");
+      card.href = quote ? event : "https://luma.com/" + event;
+      card.classList.toggle("kudos", quote);
+      prefix = quote ? "👏 KUDOS • " : "THANK YOU • ";
+      heading = title + " ↗";
+      text = names;
+    } else [heading, text] = making[index];
+    card.querySelector("span")!.textContent = heading;
+    card.querySelector("strong")!.textContent = text;
+    body.querySelector("small")!.textContent = prefix + (index + 1) + " / " + count;
     if (!reduced.matches)
-      link.animate(
+      card.animate(
         [
           { opacity: 0.1, transform: "translateY(6px)" },
           { opacity: 1, transform: "none" },
@@ -487,8 +525,8 @@ function rotateCredits(w: HTMLElement): void {
   next.onclick = () => show(1);
   show(0);
   setInterval(() => {
-    if (!document.hidden && !link.matches(":focus")) show(1);
-  }, 7000);
+    if (!document.hidden && !w.matches(".min") && !body.querySelector("a:focus")) show(1);
+  }, story ? 8500 : 7000);
 }
 function pinWindows(): void {
   const small = width() < 720,
@@ -498,6 +536,7 @@ function pinWindows(): void {
     world.querySelector<HTMLElement>(".film")?.parentElement ?? panel(-1);
   const thanks =
     world.querySelector<HTMLElement>(".credits")?.parentElement ?? panel(-2);
+  const build = world.querySelector<HTMLElement>(".making")?.parentElement ?? panel(-3);
   const a = Math.min(
     W - 20,
     small ? Math.min(342, W * 0.72) : Math.max(288, Math.min(410, W * 0.315)),
@@ -521,7 +560,20 @@ function pinWindows(): void {
     c,
     h,
   );
-  for (const w of [film, thanks]) {
+  const buildWidth = small ? Math.min(W - 16, 330) : Math.min(346, W * 0.37);
+  const buildHeight = small ? 155 : 178;
+  place(build, small ? (W - buildWidth) / 2 : W - buildWidth - 10,
+    small ? Math.max(6, thanks.offsetTop - buildHeight - 10) : film.offsetTop + b + 14,
+    buildWidth, buildHeight);
+  if (W >= 700 && H < 470) {
+    const filmWidth = Math.max(272, Math.min(410, W * 0.35));
+    const side = (W - filmWidth - 48) / 2;
+    place(film, W - filmWidth - 8, 8, filmWidth, filmWidth / 2 + 86);
+    place(thanks, 8, 8, side, 198);
+    place(build, side + 24, 8, side, 198);
+  }
+  build.classList.add("build-window");
+  for (const w of [film, thanks, build]) {
     if (w.classList.contains("pinned")) continue;
     w.dataset.keep = "yes";
     w.classList.add("pinned");
@@ -652,12 +704,13 @@ function embedFilm(player: HTMLElement, stage: HTMLElement): void {
   else document.head.append(script);
 }
 el("#film").onclick = () => {
+  world.querySelector<HTMLButtonElement>(".build-window.min article button")?.click();
   pinWindows();
   el(".film").parentElement!.animate([{ opacity: 0.6 }, { opacity: 1 }], 380);
 };
 function panel(index: number): HTMLElement {
   const [title, style, body] =
-      index === -2
+      index === -3 ? makingPanel : index === -2
         ? creditsPanel
         : index === -1
           ? filmPanel
@@ -1523,7 +1576,7 @@ function reset(): void {
   if (width() >= 960) panel(2);
   pinWindows();
   selected = createPet();
-  perch(selected, w);
+  perch(selected, width() < 720 ? el(".making").parentElement : w);
   selected.d = -1;
   menu.hidden = true;
 }

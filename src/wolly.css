@@ -806,3 +806,43 @@ aside b {
 @media (max-width: 720px) {
   .credits a.kudos strong { font-size: 13px; }
 }
+
+.build-window.pinned article button:first-of-type { display: block; }
+section.build-window article { background: #98e3d4; }
+.making {
+  background: linear-gradient(145deg, #12384b, #191b43);
+  gap: 5px;
+}
+.making .story { display: grid; gap: 4px; text-align: center; }
+.making .story span {
+  color: #99edda;
+  font-weight: bold;
+  letter-spacing: .04em;
+}
+.making .story strong {
+  color: #fff3d7;
+  font-size: clamp(14px, 4.8cqw, 17px);
+  line-height: 1.14;
+}
+.making div:last-child { gap: 8px; }
+.making a {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 4px 7px;
+  background: #ffe291;
+  color: #161834;
+  font: bold 12px system-ui;
+  border-radius: 5px;
+}
+.making a:hover { filter: brightness(1.06); }
+@media (max-width: 720px) {
+  .making .story strong { font-size: 14px; }
+}
+
+.making .story span { font: bold 12px system-ui; }
+.making .story { width: 100%; }
+@container (max-width: 260px) {
+  .making .story strong { font-size: 13px; }
+  .making div:last-child { gap: 4px; }
+  .making a { padding-inline: 4px; }
+}
