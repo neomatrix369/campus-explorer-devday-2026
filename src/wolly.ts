@@ -1,7 +1,7 @@
 import { londonNight, skylineHeight, streetWindows } from "./wollyNight";
 import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
-import { loadSheep, animateSheep } from "./wollySprites";
+import { loadSheep, animateSheep, greetingLength } from "./wollySprites";
 import { createSoundscape } from "./utils/soundscape";
 const el = (s: string) => document.querySelector<HTMLElement>(s)!;
 const world = el("main"),
@@ -21,6 +21,8 @@ let musicGain: GainNode | undefined;
 function unlockAudio(): void {
   if (!audio) {
     audio = new AudioContext();
+    effectsGain = riverAudio(audio);
+    syncEffects();
     musicGain = audio.createGain();
     musicGain.gain.value = volume.valueAsNumber / 100;
     audio
@@ -43,9 +45,13 @@ volume.oninput = () => {
 type Tone = [number, number, number, number, number];
 const sounds = {
   ferry: [
-    [165, 155, 0, 0.92, 0.085],
-    [247, 232, 0, 0.91, 0.045],
-    [330, 310, 0, 0.8, 0.022],
+    [145, 147, 0, 1.48, 0.09],
+    [218, 220, 0.03, 1.43, 0.056],
+    [291, 294, 0.04, 1.42, 0.031],
+    [437, 441, 0.02, 1.38, 0.016],
+    [582, 588, 0.05, 1.34, 0.009],
+    [147, 145, 0.44, 1.53, 0.018],
+    [220, 217, 0.46, 1.48, 0.012],
   ],
   bus: [
     [392, 360, 0, 0.16, 0.052],
@@ -71,8 +77,10 @@ function tone(ctx: AudioContext, [from, to, delay, length, level]: Tone): void {
   o.frequency.exponentialRampToValueAtTime(to, at + length);
   g.gain.setValueAtTime(0, at);
   g.gain.linearRampToValueAtTime(level, at + Math.min(0.035, length * 0.08));
+  if (length > 1)
+    g.gain.linearRampToValueAtTime(level * 0.79, at + length * 0.72);
   g.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(effectsGain ?? ctx.destination);
   o.start(at);
   o.stop(at + length);
 }
@@ -91,17 +99,17 @@ function toggle(id: string, change: (on: boolean) => void): void {
     change(on);
   };
 }
-const soundtrack = new Audio("/audio/winter.mp3");
+const soundtrack = new Audio("/audio/winter.mp3?v=chorus");
 soundtrack.preload = "none";
 soundtrack.loop = true;
 volume.value = "55";
 document.body.append(soundtrack);
 const musicButton = el("#music");
-musicButton.title = "Winter waltz · starts when you interact";
+musicButton.title = "Winter music · starts when you interact";
 function playMusic(on: boolean): void {
   if (on) unlockAudio();
   musicButton.ariaPressed = String(on);
-  musicButton.title = on ? "Pause the winter waltz" : "Play the winter waltz";
+  musicButton.title = on ? "Pause the winter music" : "Play the winter music";
   if (!on) {
     soundtrack.pause();
 
@@ -112,7 +120,7 @@ function playMusic(on: boolean): void {
       return;
     if (
       error.name !== "NotAllowedError" &&
-      soundtrack.src.endsWith("/winter.mp3")
+      soundtrack.src.includes("/winter.mp3")
     ) {
       soundtrack.src = "/audio/lofi.mp3";
       playMusic(true);
@@ -144,6 +152,7 @@ document.addEventListener("click", startMusic, true);
 document.addEventListener("keydown", startMusic, true);
 toggle("#sound", (on) => {
   enabled = on;
+  syncEffects();
   if (!on) {
     voice.dispose();
     speechSynthesis.cancel();
@@ -937,29 +946,85 @@ function delight(p: Pet): void {
 function greetFlock(): void {
   if (demo || pets.length < 2) return;
   for (const p of pets) {
-    if (p.cool > 0 || p.state !== "Walk") continue;
-    const friend = pets.find(
-      (q) =>
-        q !== p &&
-        q.base === p.base &&
-        q.cool <= 0 &&
-        ["Walk", "Sleep", "Sit"].includes(q.state) &&
-        Math.abs(q.x - p.x) < (p.size + q.size) * 0.54,
+    if (!["Walk", "Run", "Brake"].includes(p.state)) continue;
+    const q = pets.find(
+      (other) =>
+        other !== p &&
+        other.base === p.base &&
+        Math.abs(other.y - p.y) < 2 &&
+        [
+          "Walk",
+          "Run",
+          "Brake",
+          "Sit",
+          "Sleep",
+          "Meet",
+          "Turn",
+          "Curious",
+        ].includes(other.state) &&
+        (other.x - p.x) * p.d >= 0 &&
+        Math.abs(other.x - p.x) < (p.size + other.size) * 0.52,
     );
-    if (!friend) continue;
-    p.cool = friend.cool = 6;
-    if (friend.state === "Sleep") {
+    if (!q) continue;
+    const facing = p.x <= q.x ? 1 : -1;
+    if (q.state === "Sleep" && p.cool <= 0) {
       action(p, "Sleep");
-      p.variant = friend.variant;
+      p.variant = q.variant;
       continue;
     }
-    p.d = p.x < friend.x ? -1 : 1;
-    friend.d = -p.d;
-    delight(p);
-    delight(friend);
-    say(p, "♥");
-    say(friend, "♥");
+    if (p.cool > 0 || q.cool > 0 || q.state === "Meet" || q.state === "Sleep") {
+      p.d = -facing;
+      action(p, "Turn");
+      p.limit = 0.6;
+      continue;
+    }
+    for (const sheep of [p, q]) {
+      sheep.d = sheep === p ? facing : -facing;
+      sheep.cool = 6;
+      action(sheep, "Meet");
+      sheep.limit = sheep === p ? 1.65 : 2.05;
+      sheep.bubble = 0;
+    }
+    effect((p.x + q.x) / 2, p.y - Math.max(p.size, q.size) * 0.93, "♥");
+    ding(520);
   }
+}
+
+function addFriend(p: Pet): Pet {
+  const friend = createPet();
+  if (
+    demo ||
+    airborne.includes(p.state) ||
+    !["Walk", "Run", "Sit", "Sleep", "Turn", "Curious"].includes(p.state)
+  )
+    return friend;
+  const left = (p.base?.offsetLeft ?? 0) + friend.size / 2;
+  const right = left + (p.base?.offsetWidth ?? width()) - friend.size;
+  const gap = (p.size + friend.size) * 0.52;
+  for (const side of [p.d, -p.d]) {
+    const x = p.x + side * (gap + friend.size * 0.55);
+    if (
+      x < left ||
+      x > right ||
+      pets.some(
+        (q) =>
+          q !== friend &&
+          q.base === p.base &&
+          Math.abs(q.x - x) < (q.size + friend.size) * 0.5,
+      )
+    )
+      continue;
+    perch(friend, p.base);
+    friend.x = x;
+    friend.d = -side;
+    if (p.state !== "Sleep") {
+      p.d = side;
+      action(p, "Walk");
+      p.cool = 0;
+    }
+    break;
+  }
+  return friend;
 }
 function transform(p: Pet, seconds: number): void {
   if (!reduced.matches)
@@ -974,6 +1039,27 @@ function action(p: Pet, s: string): void {
     transform(p, p.penguin ? 0 : 14);
     return;
   }
+  if (s === "Black sheep") {
+    if (p.penguin) transform(p, 0);
+    const left = p.base?.offsetLeft ?? 0;
+    const right = left + (p.base?.offsetWidth ?? width());
+    if (right - left < p.size * 2.1) perch(p, null);
+    const start = p.base?.offsetLeft ?? 0;
+    const end = start + (p.base?.offsetWidth ?? width());
+    p.d = p.x - start > end - p.x ? -1 : 1;
+    const room = Math.min(2.48, (end - start) / p.size - 1);
+    p.x = clamp(
+      p.x,
+      end - p.size * (p.d > 0 ? 1.5 : 0.5),
+      start + p.size * (p.d < 0 ? 1.5 : 0.5),
+    );
+    p.node.dataset.room = String(
+      Math.max(
+        1,
+        Math.min(room, (p.d > 0 ? end - p.x : p.x - start) / p.size - 0.5),
+      ),
+    );
+  }
   if (s === "Sleep") p.variant = pick([15, 17, 19]);
   p.state = s;
   p.age = 0;
@@ -986,7 +1072,7 @@ function action(p: Pet, s: string): void {
         Snack: 5.1,
         Bath: 4,
         Peek: 1.44,
-        "Black sheep": 10,
+        "Black sheep": greetingLength,
       } as Record<string, number>
     )[s] ?? 3;
   if (airborne.includes(s) || s === "Drag") {
@@ -1133,7 +1219,11 @@ function step(p: Pet, dt: number): void {
     !["Climb", "Drag", "Ceiling", "Descend"].includes(p.state) &&
     p.age > p.limit
   ) {
-    if (p.state === "Peek") action(p, "Drop");
+    if (p.state === "Meet") {
+      p.d *= -1;
+      action(p, "Turn");
+      p.limit = 0.62;
+    } else if (p.state === "Peek") action(p, "Drop");
     else if (p.state === "Sit") action(p, "Sleep");
     else if (p.state === "Sleep") {
       action(p, "Wake");
@@ -1232,15 +1322,29 @@ function traceFlight(p: Pet): void {
 }
 function render(p: Pet): void {
   traceFlight(p);
+  const meeting = p.state === "Meet";
+  const phase = meeting
+    ? clamp((p.age - (p.limit > 1.8 ? 0.61 : 0.1)) / 0.72, 1)
+    : 0;
+  const nod = reduced.matches ? 0 : Math.sin(Math.PI * phase);
+  if (meeting || p.node.style.getPropertyValue("--greeting")) {
+    if (meeting)
+      p.node.style.setProperty(
+        "--greeting",
+        p.d * nod * p.size * 0.03 + "px " + nod * p.size * 0.055 + "px",
+      );
+    else p.node.style.removeProperty("--greeting");
+  }
   const { state: s, size: n, age: a, d } = p;
   const outfit = p.node.firstElementChild as HTMLElement;
-  const style = ["Walk", "Run", "Turn", "Brake"].includes(s)
+  const style = ["Walk", "Run", "Turn", "Brake", "Meet"].includes(s)
     ? "side"
     : ["Sit", "Sing", "Talk", "Happy hop", "Curious", "Jump"].includes(s)
       ? "front"
       : "hidden";
   if (outfit.dataset.trim !== style) outfit.dataset.trim = style;
   if (p.penguin) {
+    (p.node.lastElementChild as HTMLElement).hidden = true;
     const beat = Math.floor(a * 5) % 2;
     const frame =
       s === "Drag"
@@ -1272,7 +1376,14 @@ function render(p: Pet): void {
   if (document.documentElement.classList.contains("original")) {
     const lift = s === "Sing" ? Math.abs(Math.sin(a * 10)) * 9 : 0;
     position(p, n + lift);
-    animateSheep(p.node, s, a, d, p.vy, p.variant);
+    animateSheep(
+      p.node,
+      meeting ? "Walk" : s,
+      meeting ? 0 : a,
+      d,
+      p.vy,
+      p.variant,
+    );
     if (p.bubble <= 0)
       p.node.querySelector("small")!.textContent =
         s === "Sleep" ? "z".repeat(1 + (Math.floor(a * 2) % 3)) : "";
@@ -1392,7 +1503,7 @@ function doTrick(s: string): void {
     return;
   }
   if (s === "Add sheep") {
-    selected = createPet();
+    selected = addFriend(p);
     return;
   }
   if (s === "Remove") {
@@ -1561,7 +1672,13 @@ function scene(): void {
   }
   demo = window.setTimeout(
     scene,
-    name === "Descend" ? 2600 : name === "Climb" ? 3300 : 2200,
+    name === "Black sheep"
+      ? greetingLength * 1000
+      : name === "Descend"
+        ? 2600
+        : name === "Climb"
+          ? 3300
+          : 2200,
   );
 }
 el("#demo").onclick = () => {
@@ -1624,3 +1741,43 @@ function loop(t: number): void {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+function riverAudio(ctx: AudioContext): GainNode {
+  const master = ctx.createGain();
+  master.connect(ctx.destination);
+  const buffer = ctx.createBuffer(2, ctx.sampleRate * 12, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = buffer.getChannelData(channel);
+    let low = 0,
+      foam = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / ctx.sampleRate,
+        noise = Math.random() * 2 - 1;
+      low += 0.042 * (noise - low);
+      foam += 0.28 * (noise - foam);
+      const phase = (2 * Math.PI * t) / 12;
+      const swell =
+        0.5 +
+        0.5 * Math.sin(phase * 3 + 0.8 * Math.sin(phase * 2) + channel * 0.32);
+      const lap = 0.5 + 0.5 * Math.cos(phase * 11 + channel);
+      samples[i] =
+        (0.021 + 0.066 * swell) * low +
+        0.027 * swell * swell * (0.42 + 0.58 * lap) * (foam - low);
+    }
+  }
+  const surf = ctx.createBufferSource();
+  surf.buffer = buffer;
+  surf.loop = true;
+  surf.connect(master);
+  surf.start();
+  return master;
+}
+let effectsGain: GainNode | undefined;
+function syncEffects(): void {
+  if (!audio || !effectsGain) return;
+  effectsGain.gain.setTargetAtTime(
+    enabled && !document.hidden ? 1 : 0,
+    audio.currentTime,
+    0.03,
+  );
+}
+document.addEventListener("visibilitychange", syncEffects);

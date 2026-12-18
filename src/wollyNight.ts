@@ -187,6 +187,7 @@ function firework(c: Brush, b: Burst, t: number): void {
   c.globalAlpha = 1;
 }
 
+const skySpeed = 1 / 5;
 function winter(c: Brush, t: number): void {
   const { width: w, height: h } = c.canvas;
   for (let i = 0; i < Math.min(175, w * 0.42); i++) {
@@ -196,7 +197,7 @@ function winter(c: Brush, t: number): void {
     if (i % 3 === 0)
       sparkle(
         c,
-        w * ((1 + i * 0.618 - ((t / 220) % 1)) % 1),
+        w * ((1 + i * 0.618 - (((t * skySpeed) / 220) % 1)) % 1),
         h * ((i * 0.119) % 0.48),
         glow > 0.88 ? 2 : 0,
       );
@@ -265,9 +266,9 @@ export function londonNight(
     if (reduced.matches || !canvas.width || !canvas.height) return;
     const previous = t;
     t += dt;
-    // One cue per crossing, even when the frame skips the midpoint.
+    // One cue per crossing, even when the frame skips the cue time.
     for (const [name, cycle, first] of [
-      ["ferry", 14, 2],
+      ["ferry", crossingSeconds, departure],
       ["bus", 14, 5.5],
       ["sleigh", 22, 8],
     ] as const) {
@@ -289,8 +290,8 @@ export function londonNight(
       next = t + 7 + Math.random() * 5;
     }
     c.clearRect(0, 0, canvas.width, canvas.height);
-    sky(c, t, scaleY);
-    aurora(c, strip, t);
+    sky(c, t * skySpeed, scaleY);
+    aurora(c, strip, t * skySpeed);
     meteor(c, t);
     c.save();
     c.translate(0, canvas.height * (1 - scaleY));
@@ -415,37 +416,37 @@ function illuminate(face: SVGSVGElement, reduced: MediaQueryList): void {
   reduced.addEventListener("change", motion);
   motion();
 }
-type Pane = [number, number, number, number];
+// Native artwork coordinates. The last values locate the crossbar and its slope.
+type Pane = [number, number, number, number, number, number?];
 function panes(rooms: Pane[]): string {
   return rooms
-    .map(
-      (
-        [x, y, w, h],
-        i,
-      ) => `<g transform="translate(${x} ${y})" style="--period:${2.65 + (i % 5) * 0.46}s;--offset:-${i * 2.32 + 0.7}s">
-    <ellipse class="warm-halo" cx="${w / 2}" cy="${h / 2}" rx="${w * 1.5}" ry="${h * 1.25}" fill="url(#lamplight)"/>
-    <rect class="room-light" width="${w}" height="${h}" rx="1.5"/>
-    <ellipse class="candle" cx="${w * 0.45}" cy="${h * 0.65}" rx="${w * 0.58}" ry="${h * 0.48}" fill="url(#lamplight)" style="animation-duration:${1.45 + (i % 6) * 0.15}s"/>
-    ${passerby(w, h)}
-    <path d="M0 ${h * 0.45}h${w} M${w / 2} 0v${h}" stroke="#4a2132" stroke-width="${Math.max(1, w * 0.073)}"/>
-  </g>`,
-    )
+    .map(([x, y, w, h, rail, slope = 0], i) => {
+      const bar = Math.max(1, Math.round(w * 0.066));
+
+      const shade = h >= 24 && w < 60 && h / w < 3 ? passerby(w, h) : "";
+      return `<g transform="translate(${x} ${y})" style="--period:${2.65 + (i % 5) * 0.46}s;--offset:-${i * 2.32 + 0.7}s">
+    <ellipse class="warm-halo" cx="${w / 2}" cy="${h / 2}" rx="${w * 0.94}" ry="${h * 0.81}" fill="url(#lamplight)"/>
+    <svg class="pane" width="${w}" height="${h}" overflow="hidden" opacity="${w < 12 ? 0.72 : w >= 60 ? 0.46 : 0.87}">
+      <rect class="room-light" width="${w}" height="${h}"/>
+      <ellipse class="candle" cx="${w * 0.45}" cy="${h * 0.65}" rx="${w * 0.58}" ry="${h * 0.48}" fill="url(#lamplight)" style="animation-duration:${1.45 + (i % 6) * 0.15}s"/>
+      ${shade}
+      <path d="M0 ${rail}l${w} ${slope} M${w / 2} 0v${h}" fill="none" stroke="#482138" stroke-width="${bar}"/>
+    </svg>
+  </g>`;
+    })
     .join("");
 }
-
 export function streetWindows(): string {
   const homes: Pane[] = [
-    [6, 32, 15, 40],
-    [41, 27, 16, 22],
-    [136, 25, 13, 46],
-    [207, 58, 18, 42],
-    [235, 62, 17, 43],
-    [292, 86, 13, 22],
-    [135, 117, 14, 31],
-    [17, 187, 38, 37],
-    [77, 193, 29, 33],
-    [555, 160, 10, 24],
-    [572, 159, 9, 25],
+    [14, 57, 35, 111, 31, 10],
+    [101, 76, 20, 27, 19, 4],
+    [323, 53, 29, 123, 52, 9],
+    [495, 151, 42, 80, 37, 7],
+    [562, 167, 36, 77, 36, 7],
+    [697, 207, 34, 50, 36, 4],
+    [323, 279, 28, 70, 39, 6],
+    [29, 455, 102, 70, 22, 9],
+    [186, 470, 67, 74, 25, 5],
   ];
   const tree = [
     [178, 104],
@@ -478,7 +479,7 @@ export function streetWindows(): string {
     [624, 192],
     [692, 187],
   ];
-  return `<svg viewBox="0 0 700 394" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">${panes(homes)}${glints(lights, 1.25)}${fairyLights(tree, 3.3)}</svg>`;
+  return `<svg viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">${panes(homes)}<g transform="scale(2.38857)">${glints(lights, 1.25)}${fairyLights(tree, 3.3)}</g></svg>`;
 }
 function glints(points: number[][], scale: number): string {
   return points
@@ -495,23 +496,21 @@ function glints(points: number[][], scale: number): string {
 
 function cityLights(): string {
   const homes: Pane[] = [
-    [169, 838, 23, 41],
-    [322, 822, 45, 66],
-    [491, 888, 21, 28],
-    [652, 882, 19, 21],
-    [756, 898, 37, 28],
-    [934, 902, 29, 27],
-    [1209, 916, 27, 23],
-    [1350, 867, 31, 49],
-
-    [1565, 680, 9, 14],
-    [1591, 669, 10, 18],
-    [1313, 658, 10, 15],
-    [1353, 653, 9, 16],
-    [1402, 650, 10, 18],
-    [241, 664, 9, 18],
-    [310, 673, 10, 19],
-    [438, 669, 12, 21],
+    [170, 840, 34, 43, 19],
+    [323, 821, 43, 58, 26],
+    [493, 893, 22, 34, 15],
+    [652, 882, 20, 23, 11],
+    [947, 897, 20, 25, 11],
+    [1135, 924, 15, 16, 8],
+    [1359, 892, 40, 45, 22],
+    [1566, 675, 6, 11, 5],
+    [1602, 674, 4, 12, 4],
+    [1327, 663, 3, 7, 5],
+    [1348, 663, 3, 7, 4],
+    [1399, 658, 3, 8, 4],
+    [240, 672, 8, 16, 9],
+    [311, 671, 8, 17, 9],
+    [445, 676, 5, 15, 7],
   ];
   const lamps = [
     [236, 703],
@@ -540,41 +539,80 @@ function cityLights(): string {
   return `<defs><radialGradient id="lamplight"><stop stop-color="#fff9ac"/><stop offset=".35" stop-color="#ffb02f" stop-opacity=".68"/><stop offset="1" stop-color="#ff7900" stop-opacity="0"/></radialGradient></defs>${panes(homes)}${glints(lamps, 1)}`;
 }
 
+const crossingSeconds = 16;
+const departure = 1.25;
+function ferryWindows(): string {
+  return Array.from(
+    { length: 10 },
+    (_, i) => `<g transform="translate(${-53 + 10 * i} -26)">
+   <rect width="8" height="10" fill="#372140"/>
+   <rect x="1" y="1" width="6" height="7" fill="${i % 4 === 2 ? "#da8138" : "#ffda73"}"/>
+   <path d="M1 2h6" stroke="#fff9cc" stroke-width="2"/>
+   ${i % 3 === 1 ? '<path d="M2 9v-3h4v3" fill="#643342"/>' : ""}
+   <rect x="1" y="22" width="6" height="2" fill="#c2a67f"/>
+ </g>`,
+  ).join("");
+}
+
 function riverBoat(): string {
   return `<g class="ferry">
-    <path d="M-48 0L-132 6M-41 3L-110 14M-42 6L-82 17" stroke="#a8e7ff" stroke-width="3" fill="none" stroke-dasharray="12 6 4 7" class="wake"/>
-    <path d="M-38 9H34M-28 15H16M-9 21H26" stroke="#ffc75b" opacity=".72" stroke-width="3" class="wake"/>
-    <g stroke="#16153e" stroke-width="2">
-      <path d="M-50 -10H56L42 4H-43Z" fill="#df324a"/>
-      <path d="M-39 -11V-29H31L43 -11Z" fill="#fff0cd"/>
-      <path d="M4 -29V-40H23L29 -29Z" fill="#ffc659"/>
-      <path d="M-24 -29V-44H-13V-29" fill="#e1334c"/>
-      <path d="M-29 -20H29" stroke="#49376d" stroke-width="12"/>
-      <path d="M-28 -20H30" stroke="#ffdf65" stroke-width="8" stroke-dasharray="8 4"/>
-      <path d="M-46 -6H49" stroke="#ffedb3" stroke-width="3"/>
-      <circle cx="-33" cy="-6" r="5" fill="#ed3936" stroke="white"/>
-    </g>
-    <circle cx="49" cy="-11" r="12" fill="url(#lamplight)"/><circle cx="49" cy="-11" r="3" fill="white"/>
-    <path d="M-56 4H46" stroke="#ceffff" stroke-width="2"/>
-  </g>`;
+  <defs>
+   <linearGradient id="hullPaint" x2="0" y2="1"><stop stop-color="#485182"/><stop offset=".55" stop-color="#192442"/><stop offset="1" stop-color="#070d2a"/></linearGradient>
+   <linearGradient id="deckPaint" x2="0" y2="1"><stop stop-color="#fffbe5"/><stop offset="1" stop-color="#c79d79"/></linearGradient>
+  </defs>
+  <g class="wash" fill="none" stroke-linecap="round">
+    <path d="M-55 -2L-160 7M-58 2L-135 13M-45 4L-108 16" stroke="#86d9fd" stroke-width="2.5" stroke-dasharray="12 6 4 7" class="wake"/>
+    <path d="M-46 7h88M-37 12h62M-19 18h35" stroke="#ffbd54" stroke-dasharray="9 5 2 3" opacity=".8" stroke-width="3" class="wake"/>
+  </g>
+  <g class="vessel" shape-rendering="crispEdges">
+   <path d="M-64 -15v-23M25 -40v-19M17 -51h16" stroke="#dfd3bf" stroke-width="2"/>
+   <path d="M-64 -37l-15 3 2 6 13 -2Z" fill="#e62e45"/><path d="M-65 -35l-11 2" stroke="#ffdd91"/>
+   <path d="M-40 -29l-4 -17h14l4 17Z" fill="#bd2139"/><path d="M-44 -43h15" stroke="#19213a" stroke-width="6"/>
+   <path d="M-57 -14v-15H7v-13h31l9 13 8 16Z" fill="url(#deckPaint)" stroke="#351c3a" stroke-width="2"/>
+   <path d="M-61 -30H48M4 -43h36" stroke="#be2039" stroke-width="4"/>
+   <path d="M-60 -32H47M5 -45h34" stroke="#fff9de" stroke-width="2"/>
+   <path d="M11 -34v-6h24l5 6Z" fill="#253756"/><path d="M18 -40v6M26 -40v6M34 -40l2 6" stroke="#ffcb6c" stroke-width="2"/>
+   <path d="M-56 -32v-8h60M-49 -40v8M-34 -40v8M-19 -40v8M-4 -40v8M49 -12v-9h19v9M59 -21v9" fill="none" stroke="#fff4d5" stroke-width="1.5"/>
+   <path d="M-70 -15H41L77 -20L65 -4L54 2H-60Z" fill="url(#hullPaint)" stroke="#110f2b" stroke-width="2"/>
+   ${ferryWindows()}
+   <path d="M-70 -13H42L73 -18" stroke="#fff4cb" fill="none" stroke-width="3"/>
+   <path d="M-64 -2H56L66 -6" stroke="#e43445" fill="none" stroke-width="4"/>
+   <circle cx="-40" cy="-14" r="5.5" fill="none" stroke="#e64334" stroke-width="3"/>
+   <circle cx="-40" cy="-14" r="5.5" fill="none" stroke="#fff5ca" stroke-width="3" stroke-dasharray="4 5"/>
+   <circle cx="25" cy="-59" r="2" fill="#ff6b64"/>
+   <circle cx="67" cy="-20" r="13" fill="url(#lamplight)"/><circle cx="67" cy="-20" r="2.5" fill="white"/>
+  </g>
+  <path d="M-73 2L-52 0H46L64 -4L75 -2" stroke="#b0ecff" stroke-width="2.2" fill="none"/>
+ </g>`;
 }
 
 function sail(boat: SVGElement, t: number): void {
-  const phase = (t + 5) % 28;
-  const u = phase < 14 ? phase / 14 : 2 - phase / 14;
+  const phase = t % (crossingSeconds * 2);
+  const east = phase < crossingSeconds;
+  const u = (east ? phase : 2 * crossingSeconds - phase) / crossingSeconds;
+  // Brief acceleration leaving each landing, steady cruising through the centre.
+  const edge = Math.min(u, 1 - u);
+  const travelled = edge < 0.12 ? (edge * edge) / 0.24 : edge - 0.06;
+  const progress = travelled / 0.88;
+  const x = 893 + 467 * (u < 0.5 ? progress : 1 - progress);
+  const y = 791 + 19 * sin(PI * u) + 1.65 * sin(2.4 * t) + 0.55 * sin(4.7 * t);
   boat.setAttribute(
     "transform",
-    `translate(${825 + u * 606} ${794 + 17 * sin(PI * u) + 2 * sin(t * 3)}) scale(${phase < 14 ? 1 : -1} 1)`,
+    `translate(${x} ${y}) scale(${east ? 1 : -1} 1)`,
   );
-  boat.style.opacity = String(Math.min(1, u * 9, (1 - u) * 9));
+  boat
+    .querySelector(".vessel")!
+    .setAttribute("transform", `rotate(${1.25 * sin(t * 2.4 + 0.6)})`);
+  boat.style.opacity = String(Math.min(1, edge * 14));
 }
 function passerby(w: number, h: number): string {
-  const duration = 6 + Math.random() * 7;
+  const duration = 7 + Math.random() * 6;
+  const scale = Math.min(1.25, Math.max(0.57, (h / w) * 0.57));
   const delay = -duration * Math.random();
   return `<svg width="${w}" height="${h}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="hidden">
   <g class="passerby" style="animation-duration:${duration}s;animation-delay:${delay}s" fill="#21132d" opacity=".9">
-    <ellipse cx="0" cy="41" rx="${Math.min(31, (16 * h) / w)}" ry="16"/>
-    <path d="M-10 51H10L12 57Q39 61 41 74L48 107H-46L-41 76Q-38 61 -11 57Z"/>
+    <g transform="translate(0 19) scale(${scale} .82)"><ellipse cx="0" cy="40" rx="17" ry="14"/>
+    <path d="M-10 51H10L12 57Q39 61 41 74L48 107H-46L-41 76Q-38 61 -11 57Z"/></g>
   </g></svg>`;
 }
 

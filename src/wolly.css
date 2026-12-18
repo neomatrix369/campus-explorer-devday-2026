@@ -784,3 +784,6 @@ aside b {
 .bulb {
   opacity: var(--festive, 0);
 }
+.pet .sprite {
+  translate: var(--greeting, none);
+}

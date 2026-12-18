@@ -58,6 +58,11 @@ export function animateSheep(
 ): void {
   const sprite = node.firstElementChild as HTMLElement,
     prop = node.lastElementChild as HTMLElement;
+  if (state === "Black sheep") {
+    blackSheepGreeting(sprite, prop, age, d);
+    return;
+  }
+  prop.style.opacity = "";
   const sequences: Record<string, number[]> = {
     Curious: [2, 14, 3],
     "Happy hop": [14, 2],
@@ -76,7 +81,7 @@ export function animateSheep(
     Bath: [21, 22, 47, 48],
     Jump: [25],
     Snack: [26],
-    "Black sheep": [28, 29, 30],
+
     Climb: [37],
     Ceiling: [38, 39, 40],
     Descend: [41],
@@ -134,18 +139,50 @@ export function animateSheep(
   const props: Record<string, number[]> = {
     Bath: [23, 24],
     Snack: [27],
-    "Black sheep": [31, 32, 33, 34],
   };
   const ids = props[state];
   prop.hidden = !ids;
   if (ids) {
-    pose(prop, ids, age, state === "Black sheep" ? 4 : 12);
-    prop.style.left =
-      (state === "Bath"
-        ? 0
-        : d *
-          (state === "Black sheep" ? Math.max(0.85, 2.5 - age) : 0.84) *
-          100) + "%";
-    prop.style.transform = "scaleX(" + (state === "Black sheep" ? d : -d) + ")";
+    pose(prop, ids, age, 12);
+    prop.style.left = state === "Bath" ? "0" : d * 84 + "%";
+    prop.style.transform = "scaleX(" + -d + ")";
   }
+}
+export const greetingLength = 6.8;
+function blackSheepGreeting(
+  sprite: HTMLElement,
+  prop: HTMLElement,
+  age: number,
+  d: number,
+): void {
+  // The catalogue already draws the two sheep facing each other.
+  const arrive = 1.85;
+  const leave = 5.35;
+  const ease = (u: number): number => u * u * (3 - 2 * u);
+  const progress = ease(
+    Math.min(
+      1,
+      age / arrive,
+      Math.max(0, (greetingLength - age) / (greetingLength - leave)),
+    ),
+  );
+  const gap = Number(sprite.parentElement!.dataset.room);
+  const step = Math.min(0.23, (gap - 1) * 0.24);
+  const contact = age >= arrive && age < leave;
+  if (contact) {
+    pose(sprite, [30], age - arrive, 4.2);
+    pose(prop, [33], 0, 1);
+  } else {
+    pose(sprite, [29], age, 5, true);
+    pose(prop, [32], age, 7, true);
+  }
+  const facing = age >= leave ? d : -d;
+  sprite.style.transform = `translateX(${d * progress * step * 100}%) scaleX(${facing})`;
+  prop.style.transform = `scaleX(${facing})`;
+  prop.style.left =
+    d * (gap * (1 - progress) + (1 + step) * progress) * 100 + "%";
+  prop.style.opacity = String(
+    Math.min(1, age / 0.24, (greetingLength - age) / 0.42),
+  );
+  prop.hidden = false;
 }
