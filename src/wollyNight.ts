@@ -421,21 +421,58 @@ type Pane = [number, number, number, number, number, number?];
 function panes(rooms: Pane[]): string {
   return rooms
     .map(([x, y, w, h, rail, slope = 0], i) => {
-      const bar = Math.max(1, Math.round(w * 0.066));
+      // Cut out the existing sash instead of painting a second frame over the glass.
+      const id = `glass-${x}-${y}`;
+      const bar = Math.max(1, w * 0.075);
+      const sash = w >= 12 ? `<path d="M0 ${rail}l${w} ${slope} M${w / 2} 0v${h}" stroke="black" stroke-width="${bar}"/>` : "";
 
-      const shade = h >= 24 && w < 60 && h / w < 3 ? passerby(w, h) : "";
-      return `<g transform="translate(${x} ${y})" style="--period:${2.65 + (i % 5) * 0.46}s;--offset:-${i * 2.32 + 0.7}s">
+      const shade = h >= 32 && w < 60 && h / w < 2.6 ? passerby(w, h) : "";
+      return `<g transform="translate(${x} ${y})" style="--period:${4.9 + (i % 7) * 0.39}s;--offset:-${i * 2.32 + 0.7}s">
     <ellipse class="warm-halo" cx="${w / 2}" cy="${h / 2}" rx="${w * 0.94}" ry="${h * 0.81}" fill="url(#lamplight)"/>
-    <svg class="pane" width="${w}" height="${h}" overflow="hidden" opacity="${w < 12 ? 0.72 : w >= 60 ? 0.46 : 0.87}">
-      <rect class="room-light" width="${w}" height="${h}"/>
+    <svg class="pane" width="${w}" height="${h}" overflow="hidden">
+      <mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}">
+        <rect width="${w}" height="${h}" rx="${w * 0.08}" fill="white"/>${sash}
+      </mask>
+      <g mask="url(#${id})">
+      <rect class="room-light" width="${w}" height="${h}" fill="url(#dusk)"/>
       <ellipse class="candle" cx="${w * 0.45}" cy="${h * 0.65}" rx="${w * 0.58}" ry="${h * 0.48}" fill="url(#lamplight)" style="animation-duration:${1.45 + (i % 6) * 0.15}s"/>
       ${shade}
-      <path d="M0 ${rail}l${w} ${slope} M${w / 2} 0v${h}" fill="none" stroke="#482138" stroke-width="${bar}"/>
+      </g>
     </svg>
   </g>`;
     })
     .join("");
 }
+// Coordinates follow the bus photograph at 650 units wide. Each pane is
+// clipped to its own glass so the original passengers and red pillars show.
+function busGlass(): string {
+  const rows = [
+    [[201,144,226,136,171],[231,135,264,128,166],[269,127,303,121,161],
+     [308,120,347,113,156],[353,111,400,104,150]],
+    [[200,209,226,206,244],[230,205,260,202,244],[264,202,301,199,243],
+     [306,198,347,195,242],[414,191,456,190,232]],
+  ];
+  const glass = rows.flatMap((row, deck) => row.map(([x,y,right,top,bottom], i) => {
+    const w = right - x;
+    const h = bottom - top;
+    const id = `passenger-${deck}-${i}`;
+    const rise = deck ? 1 : w * 0.14;
+    return `<g transform="translate(${x} ${top})" style="--period:${4.8+i*.64+deck*.35}s;--offset:-${i*1.71+deck*3.7}s">
+      <clipPath id="${id}"><path d="M0 ${y-top+4} Q0 ${y-top} 5 ${y-top} L${w-4} 0 Q${w} 0 ${w} 4 V${h-rise} L0 ${h}Z"/></clipPath>
+      <g clip-path="url(#${id})">
+        <rect class="room-light" width="${w}" height="${h}" fill="url(#dusk)"/>
+        <ellipse class="candle" cx="${w*.5}" cy="${h*.26}" rx="${w*.62}" ry="${h*.43}" fill="url(#lamplight)"/>
+        ${i===4 ? "" : `<g opacity=".49">${passerby(w,h)}</g>`}
+      </g></g>`;
+  })).join("");
+  const lamps = [[424,272,16],[505,272,14],[414,244,6],[424,292,5],[504,291,5],[470,256,4],[453,263,4],[488,264,4]];
+  return `<g transform="scale(${1672/650})">${glass}${lamps.map(([x,y,r],i) =>
+    `<g transform="translate(${x} ${y})" style="--period:${3.6+i*.31}s;--offset:-${i*.83}s">
+      <circle class="glint" r="${r*1.7}" fill="url(#lamplight)"/>
+      <circle class="candle" r="${r*.38}" fill="#fffbd5"/>
+    </g>`).join("")}</g>`;
+}
+
 export function streetWindows(): string {
   const homes: Pane[] = [
     [14, 57, 35, 111, 31, 10],
@@ -479,7 +516,7 @@ export function streetWindows(): string {
     [624, 192],
     [692, 187],
   ];
-  return `<svg viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">${panes(homes)}<g transform="scale(2.38857)">${glints(lights, 1.25)}${fairyLights(tree, 3.3)}</g></svg>`;
+  return `<svg viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">${panes(homes)}${busGlass()}<g transform="scale(2.38857)">${glints(lights, 1.25)}${fairyLights(tree, 3.3)}</g></svg>`;
 }
 function glints(points: number[][], scale: number): string {
   return points
@@ -536,7 +573,7 @@ function cityLights(): string {
     [1582, 688],
     [1612, 676],
   ];
-  return `<defs><radialGradient id="lamplight"><stop stop-color="#fff9ac"/><stop offset=".35" stop-color="#ffb02f" stop-opacity=".68"/><stop offset="1" stop-color="#ff7900" stop-opacity="0"/></radialGradient></defs>${panes(homes)}${glints(lamps, 1)}`;
+  return `<defs><radialGradient id="dusk" r="72%"><stop stop-color="#46142a"/><stop offset=".62" stop-color="#5d1c14" stop-opacity=".78"/><stop offset="1" stop-color="#602114" stop-opacity="0"/></radialGradient><radialGradient id="lamplight"><stop stop-color="#fff9ac"/><stop offset=".35" stop-color="#ffb02f" stop-opacity=".68"/><stop offset="1" stop-color="#ff7900" stop-opacity="0"/></radialGradient></defs>${panes(homes)}${glints(lamps, 1)}`;
 }
 
 const crossingSeconds = 16;
@@ -610,8 +647,8 @@ function passerby(w: number, h: number): string {
   const scale = Math.min(1.25, Math.max(0.57, (h / w) * 0.57));
   const delay = -duration * Math.random();
   return `<svg width="${w}" height="${h}" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="hidden">
-  <g class="passerby" style="animation-duration:${duration}s;animation-delay:${delay}s" fill="#21132d" opacity=".9">
-    <g transform="translate(0 19) scale(${scale} .82)"><ellipse cx="0" cy="40" rx="17" ry="14"/>
+  <g class="passerby" style="animation-duration:${duration}s;animation-delay:${delay}s" fill="#21132d" opacity=".75">
+    <g transform="translate(0 34) scale(${scale * .78} .67)"><ellipse cx="0" cy="40" rx="17" ry="14"/>
     <path d="M-10 51H10L12 57Q39 61 41 74L48 107H-46L-41 76Q-38 61 -11 57Z"/></g>
   </g></svg>`;
 }

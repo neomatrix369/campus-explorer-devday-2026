@@ -38,7 +38,7 @@ volume.oninput = () => {
   unlockAudio();
   const level = volume.valueAsNumber;
   musicGain!.gain.setTargetAtTime(level / 100, audio!.currentTime, 0.02);
-  volume.title = "Music volume " + level + "%";
+  volume.title = "Choir volume " + level + "%";
   volume.setAttribute("aria-valuetext", level + "%");
   if (level > 0 && musicButton.ariaPressed !== "true") playMusic(true);
 };
@@ -99,17 +99,17 @@ function toggle(id: string, change: (on: boolean) => void): void {
     change(on);
   };
 }
-const soundtrack = new Audio("/audio/winter.mp3?v=chorus");
+const soundtrack = new Audio("/audio/winter.mp3?v=full-choir-1");
 soundtrack.preload = "none";
 soundtrack.loop = true;
 volume.value = "55";
 document.body.append(soundtrack);
 const musicButton = el("#music");
-musicButton.title = "Winter music · starts when you interact";
+musicButton.title = "Choir · starts when you interact";
 function playMusic(on: boolean): void {
   if (on) unlockAudio();
   musicButton.ariaPressed = String(on);
-  musicButton.title = on ? "Pause the winter music" : "Play the winter music";
+  musicButton.title = on ? "Pause the choir" : "Play the choir";
   if (!on) {
     soundtrack.pause();
 
@@ -118,14 +118,6 @@ function playMusic(on: boolean): void {
   void soundtrack.play().catch((error: DOMException) => {
     if (musicButton.ariaPressed !== "true" || error.name === "AbortError")
       return;
-    if (
-      error.name !== "NotAllowedError" &&
-      soundtrack.src.includes("/winter.mp3")
-    ) {
-      soundtrack.src = "/audio/lofi.mp3";
-      playMusic(true);
-      return;
-    }
     playMusic(false);
   });
 }
@@ -689,12 +681,10 @@ function panel(index: number): HTMLElement {
     min.textContent = small ? "□" : "−";
     min.ariaLabel =
       (small ? "Restore " : "Minimise ") + w.querySelector("b")!.textContent;
-    ding(390);
   };
   close.onclick = () => {
     release(w);
     w.remove();
-    ding(220);
   };
   for (const handle of ["article", "u"]) {
     let dx = 0,
@@ -725,7 +715,7 @@ function panel(index: number): HTMLElement {
             parseFloat(w.style.height),
           );
       },
-      () => ding(),
+      () => {},
     );
   }
   return w;
@@ -765,7 +755,6 @@ function shuffle(manual = false): void {
     400,
   );
   clock();
-  if (manual) ding();
 }
 el("#shuffle").onclick = () => shuffle(true);
 setInterval(() => {
@@ -774,7 +763,6 @@ setInterval(() => {
 let next = 3;
 el("#add").onclick = () => {
   panel(next++).dataset.keep = "yes";
-  ding();
 };
 function createPet(): Pet {
   const node = document.createElement("button");
@@ -1066,6 +1054,7 @@ function action(p: Pet, s: string): void {
   p.limit =
     (
       {
+        Over: 0.6,
         Walk: 8.4,
         Run: 3.05,
         Sleep: 9 + Math.random() * 7,
@@ -1108,6 +1097,7 @@ function action(p: Pet, s: string): void {
         (a, b) => Math.abs(a.offsetLeft - p.x) - Math.abs(b.offsetLeft - p.x),
       )[0];
     p.base = w || null;
+    p.d = w ? -1 : 1;
     p.x = w ? w.offsetLeft - p.size * 0.49 : p.size * 0.5;
     p.y = w ? w.offsetTop + w.offsetHeight : height();
   }
@@ -1182,12 +1172,12 @@ function step(p: Pet, dt: number): void {
     }
   } else if (s === "Ceiling") {
     p.x += p.d * dt * climb;
-    if (p.x >= width() - r || p.x <= r) action(p, "Descend");
+    if (p.d > 0 ? p.x >= width() - r : p.x <= r) action(p, "Descend");
   } else if (s === "Descend") {
     p.y += dt * climb;
     if (p.y >= height()) {
-      p.d = -1;
-      action(p, "Walk");
+      p.d = p.x < width() / 2 ? 1 : -1;
+      action(p, "Over");
     }
   } else if (s === "Walk" || s === "Run" || s === "Brake") {
     const left = (p.base?.offsetLeft ?? 0) + r,
@@ -1202,8 +1192,10 @@ function step(p: Pet, dt: number): void {
     if (p.x < left || p.x > right) {
       p.x = clamp(p.x, right, left);
       if (!demo && !p.base && Math.random() < 0.55) {
-        p.d = p.x < width() / 2 ? 1 : -1;
+        const side = p.x < width() / 2 ? 1 : -1;
         action(p, "Climb");
+        p.d = side;
+        p.y = height();
         p.base = null;
         p.x = p.d > 0 ? r : width() - r;
       } else if (!demo && p.base && Math.random() < 0.28) action(p, "Peek");
@@ -1633,7 +1625,6 @@ function scene(): void {
         release(target);
         if (name === "Close window") retire(target);
         else moveWindow(target, 6, height() * 0.6);
-        ding();
       }
     }, 750);
   } else if (name === "Wake up") {
@@ -1651,6 +1642,7 @@ function scene(): void {
     p.d = 1;
     action(p, name);
   } else if (name === "Descend") {
+    p.d = 1;
     p.x = width() - p.size * 0.5;
     p.y = Math.max(p.size, height() - p.size * 0.7);
     action(p, name);
@@ -1767,7 +1759,9 @@ function riverAudio(ctx: AudioContext): GainNode {
   const surf = ctx.createBufferSource();
   surf.buffer = buffer;
   surf.loop = true;
-  surf.connect(master);
+  const waves = ctx.createGain();
+  waves.gain.value = 0.16;
+  surf.connect(waves).connect(master);
   surf.start();
   return master;
 }

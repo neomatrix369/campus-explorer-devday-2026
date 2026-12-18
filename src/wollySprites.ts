@@ -40,11 +40,14 @@ export function pose(
   time: number,
   rate: number,
   loop = false,
+  repeatFrom = 0,
 ): void {
   const tiles = sequence.flatMap((id) => clips.get(id) ?? [2]);
   const tick = Math.floor(time * rate);
   const frame =
-    tiles[loop ? tick % tiles.length : Math.min(tiles.length - 1, tick)];
+    tiles[loop && tick >= tiles.length
+      ? repeatFrom + (tick - repeatFrom) % (tiles.length - repeatFrom)
+      : Math.min(tiles.length - 1, tick)];
   node.style.backgroundPosition =
     ((frame % 16) * 100) / 15 + "% " + Math.floor(frame / 16) * 10 + "%";
 }
@@ -63,6 +66,10 @@ export function animateSheep(
     return;
   }
   prop.style.opacity = "";
+  // Native 37 starts with two turning frames. Only 15 and 16 repeat.
+  // Clip 38 rounds the corner once, then 39 keeps the feet on the ceiling.
+  const corner = state === "Ceiling" && age < 0.6;
+  const stride = state === "Ceiling" && !corner ? age - 0.6 : age;
   const sequences: Record<string, number[]> = {
     Curious: [2, 14, 3],
     "Happy hop": [14, 2],
@@ -83,7 +90,7 @@ export function animateSheep(
     Snack: [26],
 
     Climb: [37],
-    Ceiling: [38, 39, 40],
+    Ceiling: corner ? [38] : [39],
     Descend: [41],
     Over: [42],
     Peek: [43],
@@ -110,7 +117,7 @@ export function animateSheep(
     Bath: 17,
     Snack: 3.33,
     Climb: 6.67,
-    Ceiling: 6.67,
+    Ceiling: corner ? 5 : 1 / 0.15,
     Descend: 6.67,
     Toss: 33,
     Drop: 17,
@@ -120,7 +127,7 @@ export function animateSheep(
   pose(
     sprite,
     sequences[state] ?? [1],
-    age,
+    stride,
     rates[state] ?? 8,
     [
       "Walk",
@@ -133,8 +140,10 @@ export function animateSheep(
       "Talk",
       "Through",
     ].includes(state),
+    state === "Climb" ? 2 : 0,
   );
-  sprite.style.transform = "scaleX(" + -d + ")";
+  const wall = state === "Climb" || state === "Descend" || corner;
+  sprite.style.transform = "scaleX(" + (wall ? d : -d) + ")";
   prop.textContent = "";
   const props: Record<string, number[]> = {
     Bath: [23, 24],
