@@ -7,7 +7,37 @@ const cathedral = `<g class="cathedral" transform="translate(${cathedralX} 593)"
   </g>
 </g>`;
 
-// Match the landmark coordinates to the London wallpaper's original pixels.
+type Horn = "bus" | "ferry";
+function hornWaves(vehicle: Horn): string {
+  const ferry = vehicle === "ferry";
+  const arc = "M22 -16 Q34 0 22 16";
+  return `<g class="${vehicle}-horn" fill="none" stroke-linecap="round">
+    ${Array.from({ length: ferry ? 4 : 2 }, () =>
+      `<g class="horn-wave" opacity="0">
+        <path d="${arc}" stroke="#16183f" stroke-opacity=".64" stroke-width="5" vector-effect="non-scaling-stroke"/>
+        <path d="${arc}" stroke="${ferry ? "#a6f5ff" : "#ffe18c"}" stroke-width="2.3" vector-effect="non-scaling-stroke"/>
+      </g>`).join("")}
+  </g>`;
+}
+
+export function soundWaves(world: HTMLElement, vehicle: Horn, beat: number): void {
+  const ferry = vehicle === "ferry";
+  const waves = world.querySelectorAll<SVGGElement>("." + vehicle + "-horn .horn-wave");
+  waves.forEach((wave, i) => {
+    wave.animate([
+      { transform: "scale(.25)", opacity: 0 },
+      { opacity: 1, offset: .14 },
+      { opacity: .85, offset: .52 },
+      { transform: ferry ? "scale(3.1)" : "scale(1.85)", opacity: 0 },
+    ], {
+      duration: ferry ? 1120 : 540,
+      delay: Math.round(i * beat * 1000),
+      easing: "ease-out",
+    });
+  });
+}
+
+// Match the landmark coordinates to the London wallpaper’s original pixels.
 function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   const face = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   face.setAttribute("viewBox", "0 0 1672 941");
@@ -31,7 +61,7 @@ function landmarks(world: HTMLElement, reduced: MediaQueryList): SVGSVGElement {
   <path class="hand" d="M0 0V-20" stroke="#291538" stroke-width="3.5"/>
   <path class="hand" d="M0 5V-23" stroke="#dc142d" stroke-width="2.4"/>
   <circle r="3" fill="#8b2131"/></g>
-  ${londonEye(bulbs.join(""))}${cityLights()}${cathedral}${riverBoat()}${snowTrees()}`;
+  ${londonEye(bulbs.join(""))}${cityLights()}${cathedral}${hornWaves("bus")}${riverBoat()}${snowTrees()}`;
   world.prepend(face);
   const hands = face.querySelectorAll(".hand");
   const london = new Intl.DateTimeFormat("en-GB", {
@@ -235,6 +265,7 @@ export function londonNight(
   scene.src = getComputedStyle(world).backgroundImage.slice(5, -2);
   const sky = skyMotion(scene);
   const face = landmarks(world, reduced);
+  const busHorn = face.querySelector<SVGGElement>(".bus-horn")!;
   const boat = face.querySelector<SVGElement>(".ferry")!;
   let scaleY = 1;
   world.prepend(canvas);
@@ -305,7 +336,7 @@ export function londonNight(
     c.save();
     c.translate(0, canvas.height * (1 - scaleY));
     c.scale(1, scaleY);
-    thames(c, scene, t);
+    thames(c, scene, t, busHorn);
     c.restore();
     winter(c, t);
     bursts = bursts.filter((b) => t - b.start < 1.55);
@@ -313,15 +344,18 @@ export function londonNight(
     nightBus(c, t);
   };
 }
-function bridge(c: Brush, scene: HTMLImageElement, t: number): void {
+function bridge(c: Brush, scene: HTMLImageElement, t: number, horn: SVGGElement): void {
   // The bus and lampposts share the same wallpaper. Restore the road behind the bus.
   c.drawImage(scene, 1070, 674, 82, 45, 1152, 674, 82, 45);
   const phase = ((t + 4) % 28) / 14;
   const left = phase < 1;
   const x = left ? 1430 - phase * 720 : 710 + (phase - 1) * 720;
+  const y = 715 + 3 * ((x - 1090) / 360) ** 2;
+  const dir = left ? -1 : 1;
+  horn.setAttribute("transform", `translate(${x + dir * 38} ${y - 13}) scale(${dir} 1)`);
   c.save();
   c.globalAlpha = Math.min(1, (x - 710) / 46, (1430 - x) / 46);
-  c.translate(x, 715 + 3 * ((x - 1090) / 360) ** 2);
+  c.translate(x, y);
   if (!left) c.scale(-1, 1);
   c.beginPath();
   c.roundRect(-39, -38, 78, 39, 6);
@@ -334,11 +368,11 @@ function bridge(c: Brush, scene: HTMLImageElement, t: number): void {
   }
 }
 
-function thames(c: Brush, scene: HTMLImageElement, t: number): void {
+function thames(c: Brush, scene: HTMLImageElement, t: number, horn: SVGGElement): void {
   if (!scene.naturalWidth) return;
   c.save();
   c.scale(c.canvas.width / 1672, c.canvas.height / 941);
-  bridge(c, scene, t);
+  bridge(c, scene, t, horn);
   // Keep the bridge piers and rooftops still while moving bands of reflected light.
   c.beginPath();
   c.moveTo(805, 782);
@@ -625,6 +659,7 @@ function riverBoat(): string {
    <path d="M-64 -2H56L66 -6" stroke="#e43445" fill="none" stroke-width="4"/>
    <circle cx="-40" cy="-14" r="5.5" fill="none" stroke="#e64334" stroke-width="3"/>
    <circle cx="-40" cy="-14" r="5.5" fill="none" stroke="#fff5ca" stroke-width="3" stroke-dasharray="4 5"/>
+   <g transform="translate(40 -45)" shape-rendering="geometricPrecision">${hornWaves("ferry")}</g>
    <circle cx="25" cy="-59" r="2" fill="#ff6b64"/>
    <circle cx="67" cy="-20" r="13" fill="url(#lamplight)"/><circle cx="67" cy="-20" r="2.5" fill="white"/>
   </g>

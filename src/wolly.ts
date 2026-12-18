@@ -1,4 +1,4 @@
-import { cathedralX, londonNight, skylineHeight, streetWindows } from "./wollyNight";
+import { cathedralX, soundWaves, londonNight, skylineHeight, streetWindows } from "./wollyNight";
 import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
 import { loadSheep, animateSheep, greetingLength } from "./wollySprites";
@@ -115,6 +115,8 @@ function tone(ctx: AudioContext, [from, to, delay, length, level]: Tone): void {
 function citySound(name: keyof typeof sounds): void {
   if (!enabled || !audio || document.hidden) return;
   for (const note of sounds[name]) tone(audio, note);
+  if ((name === "bus" || name === "ferry") && audio.state === "running" && !reduced.matches)
+    soundWaves(world, name, name === "bus" ? sounds.bus[1][2] : 0.218);
 }
 function ding(hz = 640): void {
   if (enabled && audio) tone(audio, [hz, hz * 1.6, 0, 0.25, 0.055]);
@@ -1888,6 +1890,10 @@ function riverAudio(ctx: AudioContext): GainNode {
 }
 let effectsGain: GainNode | undefined;
 function syncEffects(): void {
+  if (!enabled || document.hidden || reduced.matches) {
+    for (const wave of world.querySelectorAll(".horn-wave"))
+      for (const animation of wave.getAnimations()) animation.cancel();
+  }
   if (!audio || !effectsGain) return;
   effectsGain.gain.setTargetAtTime(
     enabled && !document.hidden ? 1 : 0,
@@ -1895,4 +1901,5 @@ function syncEffects(): void {
     0.03,
   );
 }
+reduced.addEventListener("change", syncEffects);
 document.addEventListener("visibilitychange", syncEffects);
