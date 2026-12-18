@@ -9,3 +9,4 @@ Fit the official X media player to the available film window on desktop and mobi
 London skyline • Chrome 1280 and 390 • clock and wheel moving, reduced motion checked, no sideways overflow • 19 tests passed.
 Chrome 1280 and 390 • rotating wheel, upright capsules, changing window opacity verified • 19 tests passed.
 Thames ferry and lighting • Chrome 1280 and 390 • boat position, warm panes, skyline glow and fairy light brightness changed, no overflow • 19 tests passed.
+Winter waltz • Chrome 1280 and 390 • checked audio signal, gain, keyboard, pause and loop. Verified the seasonal fade on six simulated dates and ran 19 tests.

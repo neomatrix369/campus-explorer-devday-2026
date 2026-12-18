@@ -559,28 +559,61 @@ aside b {
 @keyframes room-glow {
   0%,
   100% {
-    fill: #a14116;
-    opacity: 0.78;
+    fill: #512235;
+    opacity: 0.96;
   }
-  24% {
-    fill: #ffb133;
-    opacity: 0.68;
+  19% {
+    fill: #e37823;
+    opacity: 0.88;
   }
-  44% {
-    fill: #fff4a1;
-    opacity: 0.84;
+  33% {
+    fill: #fff59a;
+    opacity: 0.97;
   }
-  52% {
-    fill: #ffd478;
-    opacity: 0.68;
+  47% {
+    fill: #a74922;
+    opacity: 0.98;
   }
-  64% {
-    fill: #ffed8b;
-    opacity: 0.84;
+  58% {
+    fill: #ffb42c;
+    opacity: 0.92;
   }
-  83% {
-    fill: #df7524;
-    opacity: 0.67;
+  73% {
+    fill: #fff8b5;
+    opacity: 0.98;
+  }
+  88% {
+    fill: #ad4c17;
+    opacity: 0.94;
+  }
+}
+.candle {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: flame 1.8s ease-in-out var(--offset) infinite;
+}
+@keyframes flame {
+  0%,
+  100% {
+    transform: scale(0.62) skewX(-8deg);
+    opacity: 0.14;
+  }
+  26%,
+  70% {
+    transform: scale(1) skewX(6deg);
+    opacity: 1;
+  }
+  41% {
+    transform: scale(0.72) skewX(-5deg);
+    opacity: 0.44;
+  }
+  55% {
+    transform: scale(0.93) skewX(-3deg);
+    opacity: 0.88;
+  }
+  84% {
+    transform: scale(0.8) skewX(6deg);
+    opacity: 0.52;
   }
 }
 @keyframes halo {
@@ -645,17 +678,23 @@ aside b {
 }
 @keyframes fairy-glow {
   0%,
+  12%,
   100% {
     opacity: 0.06;
+    transform: scale(0.68);
   }
-  34% {
+  32%,
+  42% {
     opacity: 1;
+    transform: scale(1.13);
   }
-  53% {
-    opacity: 0.46;
+  58% {
+    opacity: 0.18;
+    transform: scale(0.78);
   }
-  69% {
-    opacity: 0.86;
+  74% {
+    opacity: 0.97;
+    transform: scale(1);
   }
 }
 @keyframes ripple {
@@ -667,7 +706,8 @@ aside b {
   .glint,
   .room-light,
   .warm-halo,
-  .fairy,
+  .bulb,
+  .candle,
   .passerby,
   .ferry {
     display: none;
@@ -675,4 +715,72 @@ aside b {
   .wake {
     animation: none;
   }
+}
+#volume {
+  width: clamp(62px, 8vw, 118px);
+  height: 28px;
+  cursor: pointer;
+  accent-color: #ffe291;
+  margin: 0;
+}
+@media (max-width: 530px) {
+  #music span {
+    display: none;
+  }
+  #music {
+    min-width: 26px;
+  }
+  #volume {
+    width: 54px;
+  }
+}
+@media (max-width: 380px) {
+  header {
+    gap: 2px;
+    padding: 0 2px;
+  }
+  header button {
+    padding: 6px 3px;
+    font-size: 10px;
+  }
+  #volume {
+    width: 42px;
+  }
+}
+.garland {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+.penguin .garland,
+[data-trim="hidden"] .garland {
+  display: none;
+}
+[data-trim="front"] .garland {
+  transform: translate(-9%, 7%) scale(0.82);
+}
+.garland circle {
+  animation: wool-light 1.55s ease-in-out infinite alternate;
+}
+.garland circle:nth-of-type(even) {
+  animation-delay: -1.4s;
+}
+@keyframes wool-light {
+  from {
+    opacity: 0.68;
+  }
+  to {
+    opacity: 1;
+    filter: drop-shadow(0 0 2px #fff1ad);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .garland circle {
+    animation: none;
+  }
+}
+.garland,
+.bulb {
+  opacity: var(--festive, 0);
 }

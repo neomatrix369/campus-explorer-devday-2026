@@ -87,3 +87,7 @@ The film window fits the full X video and its controls as you resize it. Andy’
 Tap empty sky for fireworks. Big Ben follows London time. Snow, the aurora, wheel lights, double-deckers and Thames reflections animate unless reduced motion is enabled.
 Watch the London Eye cabins stay upright as the wheel turns. Cottage windows and distant lights brighten and fade independently.
 Follow the passenger ferry on the Thames. Look for silhouettes passing behind warm windows and twinkling trees in both the skyline and London.png.
+
+Click or tap the desktop to start the original winter waltz. A soft synthesized choir takes up Silent Night at 30 seconds. Use Music to pause or resume and the slider to set its volume. Sound separately controls the ferry horn, bus beeps, bells, fireworks and pet sounds.
+
+Wolly wears lights and a bell in December. The garland and animated tree bulbs fade from January 1 to January 6 London time. The original winter artwork remains. Reduced motion stops the moving sky and decorative lighting effects.

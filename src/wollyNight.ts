@@ -196,7 +196,7 @@ function winter(c: Brush, t: number): void {
     if (i % 3 === 0)
       sparkle(
         c,
-        w * ((i * 0.618) % 1),
+        w * ((1 + i * 0.618 - ((t / 220) % 1)) % 1),
         h * ((i * 0.119) % 0.48),
         glow > 0.88 ? 2 : 0,
       );
@@ -215,6 +215,7 @@ function winter(c: Brush, t: number): void {
 export function londonNight(
   world: HTMLElement,
   reduced: MediaQueryList,
+  cue: (name: "bus" | "ferry" | "sleigh" | "firework") => void,
 ): (dt: number) => void {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -222,6 +223,7 @@ export function londonNight(
     "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated";
   const scene = new Image();
   scene.src = getComputedStyle(world).backgroundImage.slice(5, -2);
+  const sky = skyMotion(scene);
   const face = landmarks(world, reduced);
   const boat = face.querySelector<SVGElement>(".ferry")!;
   let scaleY = 1;
@@ -246,6 +248,7 @@ export function londonNight(
   world.addEventListener("pointerdown", (e) => {
     if (e.target !== world || reduced.matches || e.button !== 0) return;
     const r = world.getBoundingClientRect();
+    cue("firework");
     bursts.push({
       x: (e.clientX - r.left) / r.width,
       y: (e.clientY - r.top) / r.height,
@@ -260,9 +263,23 @@ export function londonNight(
   });
   return (dt) => {
     if (reduced.matches || !canvas.width || !canvas.height) return;
+    const previous = t;
     t += dt;
+    // One cue per crossing, even when the frame skips the midpoint.
+    for (const [name, cycle, first] of [
+      ["ferry", 14, 2],
+      ["bus", 14, 5.5],
+      ["sleigh", 22, 8],
+    ] as const) {
+      if (
+        Math.floor((previous - first) / cycle) !==
+        Math.floor((t - first) / cycle)
+      )
+        cue(name);
+    }
     sail(boat, t);
     if (t >= next) {
+      cue("firework");
       bursts.push({
         x: 0.18 + Math.random() * 0.64,
         y: 0.14 + Math.random() * 0.11,
@@ -272,6 +289,7 @@ export function londonNight(
       next = t + 7 + Math.random() * 5;
     }
     c.clearRect(0, 0, canvas.width, canvas.height);
+    sky(c, t, scaleY);
     aurora(c, strip, t);
     meteor(c, t);
     c.save();
@@ -404,9 +422,10 @@ function panes(rooms: Pane[]): string {
       (
         [x, y, w, h],
         i,
-      ) => `<g transform="translate(${x} ${y})" style="--period:${4.6 + (i % 5) * 0.95}s;--offset:-${i * 2.32 + 0.7}s">
+      ) => `<g transform="translate(${x} ${y})" style="--period:${2.65 + (i % 5) * 0.46}s;--offset:-${i * 2.32 + 0.7}s">
     <ellipse class="warm-halo" cx="${w / 2}" cy="${h / 2}" rx="${w * 1.5}" ry="${h * 1.25}" fill="url(#lamplight)"/>
     <rect class="room-light" width="${w}" height="${h}" rx="1.5"/>
+    <ellipse class="candle" cx="${w * 0.45}" cy="${h * 0.65}" rx="${w * 0.58}" ry="${h * 0.48}" fill="url(#lamplight)" style="animation-duration:${1.45 + (i % 6) * 0.15}s"/>
     ${passerby(w, h)}
     <path d="M0 ${h * 0.45}h${w} M${w / 2} 0v${h}" stroke="#4a2132" stroke-width="${Math.max(1, w * 0.073)}"/>
   </g>`,
@@ -574,11 +593,14 @@ function varyShadows(world: HTMLElement): void {
 function fairyLights(points: number[][], r: number): string {
   return points
     .map(
-      (
-        [x, y],
-        i,
-      ) => `<g class="fairy" transform="translate(${x} ${y})" style="animation-duration:${1.55 + (i % 5) * 0.38}s;animation-delay:-${i * 0.73}s" fill="${["#ff3e42", "#ffe567", "#40ffae", "#fff6aa"][i % 4]}">
-    <circle r="${r * 3}" opacity=".27"/><circle r="${r * 1.4}"/><circle r="${r * 0.67}" fill="#fffbe2"/>
+      ([x, y], i) => `<g class="bulb" transform="translate(${x} ${y})">
+    <circle r="${r * 1.44}" fill="#20153a"/>
+    <g class="fairy" style="animation-duration:${1.9 + (i % 5) * 0.36}s;animation-delay:-${i * 0.79}s" fill="${["#ff4141", "#ffc735", "#25ffd1", "#fff89a"][i % 4]}">
+      <circle r="${r * 4.2}" fill="url(#lamplight)" opacity=".88"/>
+      <circle r="${r * 2.55}" opacity=".4"/>
+      <circle r="${r * 1.68}"/>
+      <path d="M0 -3.7L.57 -.6L3.1 0L.57 .6L0 3.7L-.57 .6L-3.1 0L-.57 -.6Z" transform="scale(${r})" fill="#fffde5"/>
+    </g>
   </g>`,
     )
     .join("");
@@ -618,4 +640,47 @@ function snowTrees(): string {
     [1622, 929],
   ];
   return fairyLights(lights, 4.4);
+}
+// The original crescent occupies the top-right of the London wallpaper.
+function moonSprite(scene: HTMLImageElement): HTMLCanvasElement {
+  const sprite = document.createElement("canvas");
+  sprite.width = sprite.height = 168;
+  const ctx = sprite.getContext("2d")!;
+  ctx.drawImage(scene, 1496, 0, 168, 168, 0, 0, 168, 168);
+  const mask = ctx.createRadialGradient(84, 84, 56, 84, 84, 84);
+  mask.addColorStop(0, "black");
+  mask.addColorStop(1, "transparent");
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, 168, 168);
+  return sprite;
+}
+
+function skyMotion(
+  scene: HTMLImageElement,
+): (c: Brush, t: number, ratio: number) => void {
+  let moon: HTMLCanvasElement | undefined;
+  return (c, t, ratio) => {
+    const { width: w, height: h } = c.canvas;
+    const end = h * (1 - ratio * 0.75);
+    const gradient = c.createLinearGradient(0, 0, 0, end);
+    gradient.addColorStop(0, "#030637");
+    gradient.addColorStop(1 - (h * ratio * 0.06) / end, "#05083f");
+    gradient.addColorStop(1, "rgba(5,8,63,0)");
+    c.fillStyle = gradient;
+    c.fillRect(0, 0, w, end);
+    if (!scene.naturalWidth) return;
+    moon ??= moonSprite(scene);
+    const size = Math.min(w * 0.16, h * 0.145);
+    const u = 1 - ((0.39 + t / 340) % 1);
+    const x = u * (w + size) - size;
+    const y = h * (0.012 + 0.009 * cos(t * 0.035));
+    c.drawImage(
+      moon,
+      round(x),
+      round(Math.max(0, y)),
+      round(size),
+      round(size),
+    );
+  };
 }

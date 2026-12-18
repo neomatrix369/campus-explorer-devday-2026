@@ -12,27 +12,76 @@ const width = () => world.clientWidth,
 const clamp = (x: number, max: number, min = 0) =>
   Math.max(min, Math.min(x, max));
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
-const music = createSoundscape(),
-  voice = createSoundscape();
+const voice = createSoundscape();
 let audio: AudioContext | undefined,
   enabled = true,
   z = 1;
-document.addEventListener("pointerdown", () => {
-  audio ??= new AudioContext();
-  void audio.resume();
-});
+const volume = document.querySelector<HTMLInputElement>("#volume")!;
+let musicGain: GainNode | undefined;
+function unlockAudio(): void {
+  if (!audio) {
+    audio = new AudioContext();
+    musicGain = audio.createGain();
+    musicGain.gain.value = volume.valueAsNumber / 100;
+    audio
+      .createMediaElementSource(soundtrack)
+      .connect(musicGain)
+      .connect(audio.destination);
+  }
+  if (audio.state !== "running") void audio.resume();
+}
+document.addEventListener("pointerdown", unlockAudio, true);
+document.addEventListener("keydown", unlockAudio, true);
+volume.oninput = () => {
+  unlockAudio();
+  const level = volume.valueAsNumber;
+  musicGain!.gain.setTargetAtTime(level / 100, audio!.currentTime, 0.02);
+  volume.title = "Music volume " + level + "%";
+  volume.setAttribute("aria-valuetext", level + "%");
+  if (level > 0 && musicButton.ariaPressed !== "true") playMusic(true);
+};
+type Tone = [number, number, number, number, number];
+const sounds = {
+  ferry: [
+    [165, 155, 0, 0.92, 0.085],
+    [247, 232, 0, 0.91, 0.045],
+    [330, 310, 0, 0.8, 0.022],
+  ],
+  bus: [
+    [392, 360, 0, 0.16, 0.052],
+    [494, 452, 0.19, 0.21, 0.045],
+  ],
+  sleigh: [
+    [1175, 1175, 0, 0.44, 0.032],
+    [1568, 1568, 0.15, 0.45, 0.023],
+    [1976, 1976, 0.29, 0.56, 0.015],
+  ],
+  firework: [
+    [160, 45, 0, 0.4, 0.11],
+    [1460, 870, 0.16, 0.16, 0.019],
+    [1830, 1020, 0.24, 0.24, 0.015],
+    [1270, 960, 0.33, 0.17, 0.014],
+  ],
+} satisfies Record<string, Tone[]>;
+function tone(ctx: AudioContext, [from, to, delay, length, level]: Tone): void {
+  const o = ctx.createOscillator(),
+    g = ctx.createGain(),
+    at = ctx.currentTime + delay;
+  o.frequency.setValueAtTime(from, at);
+  o.frequency.exponentialRampToValueAtTime(to, at + length);
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(level, at + Math.min(0.035, length * 0.08));
+  g.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  o.connect(g).connect(ctx.destination);
+  o.start(at);
+  o.stop(at + length);
+}
+function citySound(name: keyof typeof sounds): void {
+  if (!enabled || !audio || document.hidden) return;
+  for (const note of sounds[name]) tone(audio, note);
+}
 function ding(hz = 640): void {
-  if (!enabled || !audio) return;
-  const o = audio.createOscillator(),
-    g = audio.createGain(),
-    t = audio.currentTime;
-  o.frequency.value = hz;
-  o.frequency.exponentialRampToValueAtTime(hz * 1.6, t + 0.13);
-  g.gain.value = 0.055;
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-  o.connect(g).connect(audio.destination);
-  o.start();
-  o.stop(t + 0.26);
+  if (enabled && audio) tone(audio, [hz, hz * 1.6, 0, 0.25, 0.055]);
 }
 function toggle(id: string, change: (on: boolean) => void): void {
   const b = el(id);
@@ -42,7 +91,57 @@ function toggle(id: string, change: (on: boolean) => void): void {
     change(on);
   };
 }
-toggle("#music", (on) => music.setMode(on ? "lofi" : "off"));
+const soundtrack = new Audio("/audio/winter.mp3");
+soundtrack.preload = "none";
+soundtrack.loop = true;
+volume.value = "55";
+document.body.append(soundtrack);
+const musicButton = el("#music");
+musicButton.title = "Winter waltz · starts when you interact";
+function playMusic(on: boolean): void {
+  if (on) unlockAudio();
+  musicButton.ariaPressed = String(on);
+  musicButton.title = on ? "Pause the winter waltz" : "Play the winter waltz";
+  if (!on) {
+    soundtrack.pause();
+
+    return;
+  }
+  void soundtrack.play().catch((error: DOMException) => {
+    if (musicButton.ariaPressed !== "true" || error.name === "AbortError")
+      return;
+    if (
+      error.name !== "NotAllowedError" &&
+      soundtrack.src.endsWith("/winter.mp3")
+    ) {
+      soundtrack.src = "/audio/lofi.mp3";
+      playMusic(true);
+      return;
+    }
+    playMusic(false);
+  });
+}
+toggle("#music", playMusic);
+function startMusic(event: Event): void {
+  if (
+    event instanceof KeyboardEvent &&
+    (event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      !["Enter", " "].includes(event.key))
+  )
+    return;
+  document.removeEventListener("click", startMusic, true);
+  document.removeEventListener("keydown", startMusic, true);
+  if (
+    event.target instanceof Element &&
+    event.target.closest("#music,#sound,#volume,a,video")
+  )
+    return;
+  playMusic(true);
+}
+document.addEventListener("click", startMusic, true);
+document.addEventListener("keydown", startMusic, true);
 toggle("#sound", (on) => {
   enabled = on;
   if (!on) {
@@ -105,9 +204,20 @@ const panels = [
   ["Snow report", "weather", "<b>❄ −2°C</b>London · Snow showers"],
   ["Night bus", "ticket", "<b>№ 05</b>Westminster → Home"],
 ];
+// London is on GMT throughout December and January.
+function festiveOpacity(now: Date): number {
+  const month = now.getUTCMonth();
+  if (month === 11) return 1;
+  if (month !== 0) return 0;
+  const end = Date.UTC(now.getUTCFullYear(), 0, 6);
+  return clamp((end - now.getTime()) / (5 * 86400000), 1);
+}
 function clock(): void {
   const now = new Date(),
     date = new Date(now.getFullYear(), 11, 25);
+  const opacity = festiveOpacity(now).toFixed(4);
+  if (world.style.getPropertyValue("--festive") !== opacity)
+    world.style.setProperty("--festive", opacity);
   if (now.getTime() >= date.getTime() + 86400000)
     date.setFullYear(date.getFullYear() + 1);
   const t = Math.max(0, Math.floor((+date - +now) / 1000));
@@ -662,7 +772,7 @@ function createPet(): Pet {
   node.className = "pet";
   node.ariaLabel = "Wolly";
   node.innerHTML =
-    '<div class="sprite"></div><small></small><div class="prop"></div>';
+    '<div class="sprite"><svg class="garland" aria-hidden="true" viewBox="0 0 40 40" shape-rendering="crispEdges"><path d="M12 23Q21 35 35 20" fill="none" stroke="#164935" stroke-width="3"/><path d="M12 22Q21 34 35 19" fill="none" stroke="#db2543" stroke-width="2"/><circle cx="14" cy="25" r="1.6" fill="#ffef76"/><circle cx="20" cy="28" r="1.6" fill="#3afef1"/><circle cx="27" cy="27" r="1.6" fill="#ff7994"/><circle cx="33" cy="23" r="1.6" fill="#fff476"/><path d="M18 29h4v3h1v2h-6v-2h1Z" stroke="#78381c" fill="#ffcb32"/><path d="M19 30v2" stroke="white"/></svg></div><small></small><div class="prop"></div>';
   world.append(node);
   const p = {
     node,
@@ -1123,6 +1233,13 @@ function traceFlight(p: Pet): void {
 function render(p: Pet): void {
   traceFlight(p);
   const { state: s, size: n, age: a, d } = p;
+  const outfit = p.node.firstElementChild as HTMLElement;
+  const style = ["Walk", "Run", "Turn", "Brake"].includes(s)
+    ? "side"
+    : ["Sit", "Sing", "Talk", "Happy hop", "Curious", "Jump"].includes(s)
+      ? "front"
+      : "hidden";
+  if (outfit.dataset.trim !== style) outfit.dataset.trim = style;
   if (p.penguin) {
     const beat = Math.floor(a * 5) % 2;
     const frame =
@@ -1494,7 +1611,7 @@ reset();
 void loadSheep().catch(() => {
   status.textContent = "Offline · using winter artwork";
 });
-const paintNight = londonNight(world, reduced);
+const paintNight = londonNight(world, reduced, citySound);
 let last = performance.now();
 function loop(t: number): void {
   const dt = clamp((t - last) / 1000, 0.05);
