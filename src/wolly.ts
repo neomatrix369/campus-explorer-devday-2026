@@ -529,6 +529,16 @@ const making = [
   ["Check every little detail", "We used Playwright and Chrome to check motion, sound and screen sizes."],
   ["One build, two homes", "We ship the same esbuild bundle to GitHub Pages and ChatGPT Sites."],
   ["Ready for the big screen", "We captured Wolly’s greeting as a GIF and an MP4 for sharing."],
+  ["Follow the guide", "Tour highlights the desktop controls and lets you pause, go back or skip ahead."],
+  ["Cute things", "A little show of hops, naps, snacks, singing and penguin magic."],
+  ["Hear the original sheep", "Yogurt’s desktop recordings play with jumps, meals, baths and other actions."],
+  ["Baa from Wolly", "Browser-made bleats join the sheep’s greetings and curious moments."],
+  ["St Paul’s, softly", "The choir recedes during sheep sounds. The volume slider sets the level."],
+  ["Hear the horns", "Ripples follow the bus and ferry horns as they move through London."],
+  ["A visit from Santa", "Santa, elves and reindeer cross the bridge, ride the ferry and fly overhead."],
+  ["Orion’s Belt", "Alnitak, Alnilam and Mintaka shine as the Three Kings look up and pass by."],
+  ["Codex friends fly by", "Clawd, TARS, Lil Finder Guy and Chiikawa make named cameo flights."],
+  ["Room for surprises", "Free play mixes moving windows, holiday visitors and sheep actions."],
 ];
 const makingPanel = [
   "Making Wolly",
