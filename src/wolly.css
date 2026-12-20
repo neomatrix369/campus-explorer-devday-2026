@@ -912,3 +912,51 @@ section.build-window article { background: #98e3d4; }
 .king-look { transform-origin: 23px 20px; animation: king-look 3s ease-in-out infinite; }
 @keyframes king-look { 0%,35%,75%,100% { transform: rotate(0); } 48%,62% { transform: rotate(-13deg) translateY(-1px); } }
 @media (prefers-reduced-motion: reduce) { .king-look { animation: none; } }
+
+/* The spotlight follows moving windows and pets without blocking the desktop. */
+.tour-root { position: fixed; inset: 0; z-index: 200000; pointer-events: none; overflow: hidden; }
+.tour-spot { position: fixed; border: 2px solid #ffe69a; border-radius: 10px; box-shadow: 0 0 0 200vmax #08071e83, 0 0 18px #ffda75aa; }
+.tour-centered { background: #08071e83; }
+.tour-root .tour-card {
+  position: fixed; inset: auto; transform: none; pointer-events: auto;
+  z-index: 1; width: min(380px,calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+  overflow: auto; padding: 16px; background: #211b48; color: #fff2d8;
+  border: 2px solid #eac573; border-radius: 12px; box-shadow: 0 8px 30px #05052399;
+}
+.tour-centered .tour-card { transform: translate(-50%,-50%) !important; }
+.tour-count { color: #ffe291; font: bold 12px monospace; }
+.tour-card h2 { margin: 7px 0; font: bold 23px Georgia,serif; }
+.tour-card p { font: 16px/1.45 system-ui,sans-serif; margin: 8px 0 14px; }
+.tour-progress { height: 5px; background: #514578; border-radius: 5px; overflow: hidden; }
+.tour-progress-fill { display: block; height: 100%; background: #ffe291; }
+.tour-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.tour-controls button { padding: 6px 9px; font-size: 13px; }
+.tour-controls button:disabled { opacity: .5; cursor: default; }
+.tour-help { display: block; margin-top: 9px; color: #c9bfe5; font: 11px monospace; }
+@media (max-width:600px) { .tour-root .tour-card { width: auto; } .tour-help { display: none; } }
+/* Enlarge the penguin inside its existing physical footprint. */
+.pet.penguin .sprite { scale: 1.45; transform-origin: 50% 88%; }
+.codex-flyby { width: clamp(78px,10vw,150px); }
+.codex-sprite {
+  width: 100%; aspect-ratio: 192 / 208;
+  background-size: 800% 900%; background-position: 0 0;
+  image-rendering: pixelated; animation: codex-idle .9s steps(5,end) infinite alternate;
+}
+@keyframes codex-idle { to { background-position: 71.42857% 0; } }
+.deer-legs { transform-origin: 43px 51px; animation: deer-stride .42s ease-in-out infinite alternate; }
+.deer-legs.other { animation-delay: -.42s; }
+@keyframes deer-stride { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .codex-sprite, .deer-legs { animation: none; } }
+.tour-root .tour-progress { display: block; }
+.big-ben-pulse {
+  position: absolute;
+  left: 9.99%;
+  top: 49.31%;
+  width: 3.1%;
+  aspect-ratio: 1;
+  border: 2px solid #ffdf83;
+  border-radius: 50%;
+  box-shadow: 0 0 14px #ffd477, inset 0 0 10px #ffd477;
+  pointer-events: none;
+  opacity: 0;
+}

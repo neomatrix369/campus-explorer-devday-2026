@@ -103,4 +103,8 @@ Use **Tour** for a guided walk with Back, Next, Pause and End. **Cute things** p
 
 The sheep action recordings come from [gSheep Yellow / Yogurt by Oliver B.](https://github.com/Adrianotiger/desktopPet/blob/master/Pets/yellow_sheep/animations.xml). Vocal bleats are synthesized in the browser. The choir starts at the volume shown on the slider and briefly recedes during sheep sounds. Browsers do not expose the operating system’s speaker volume.
 
-Holiday visitors cross the scene occasionally. The Three Kings pause beneath the three named stars of [Orion’s Belt](https://www.mos.org/article/getting-know-orion-belt), and named Codex pet cameos fly by in original pixel interpretations.
+Holiday visitors cross the scene occasionally. The Three Kings pause beneath the three named stars of [Orion’s Belt](https://www.mos.org/article/getting-know-orion-belt), and named Codex pet cameos fly by.
+
+The guided Tour now demonstrates window movement, resizing, minimising and closing, sheep physics and tricks, visitors, sound, and the pinned panels. Its spotlight follows the subject. Use the voice toggle, arrow keys, Space or Escape to control the walkthrough. The penguin scales with Wolly. Codex cameos use the [official Codex sprite sheet](https://persistent.oaistatic.com/codex/pets/v1/codex-spritesheet-v4.webp) and its companion sheets served by OpenAI.
+
+When Sound is enabled and the page is active, a synthesized Westminster chime and the number of London-hour strikes play on the hour, followed by a quiet church bell. Tour includes a short preview. The sound is a browser synthesis, not a recording of the real bells. See [UK Parliament](https://www.parliament.uk/about/living-heritage/building/palace/big-ben/facts-figures/) for the real bells.

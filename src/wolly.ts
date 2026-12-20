@@ -2,6 +2,8 @@ import { cathedralX, soundWaves, londonNight, skylineHeight, streetWindows } fro
 import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
 import { loadSheep, animateSheep, greetingLength } from "./wollySprites";
+import { createDesktopTour, type TourStep } from "./wollyTour";
+import { ringChurch, ringWestminster, watchLondonHour } from "./wollyBells";
 import { createSheepSounds } from "./wollySheepSounds";
 import { visits, visitLondon, nightStars, flyCodexFriend } from "./wollyVisitors";
 import { createSoundscape } from "./utils/soundscape";
@@ -16,14 +18,14 @@ const clamp = (x: number, max: number, min = 0) =>
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const voice = createSoundscape();
 const sheepSounds = createSheepSounds();
-let duckUntil = 0;
+let duckUntil = 0, narrating = false;
 function duckChoir(): void {
   duckUntil = performance.now() + 1800;
   syncChoirLevel();
 }
 function syncChoirLevel(): void {
   if (!audio || !musicGain) return;
-  const level = volume.valueAsNumber / 100 * (performance.now() < duckUntil ? .55 : 1);
+  const level = volume.valueAsNumber / 100 * (narrating ? .35 : performance.now() < duckUntil ? .55 : 1);
   musicGain.gain.setTargetAtTime(level, audio.currentTime, .15);
 }
 let audio: AudioContext | undefined,
@@ -131,6 +133,27 @@ function citySound(name: keyof typeof sounds): void {
   if ((name === "bus" || name === "ferry") && audio.state === "running" && !reduced.matches)
     soundWaves(world, name, name === "bus" ? sounds.bus[1][2] : 0.218);
 }
+function bigBen(hour: number, preview = false): void | (() => void) {
+  if (!enabled || !audio || audio.state !== "running" || document.hidden) return;
+  const stopRing = ringWestminster(audio, effectsGain ?? audio.destination, hour, preview);
+  const strikes = preview ? 1 : (hour % 12 || 12);
+  const stopChurch = ringChurch(audio, effectsGain ?? audio.destination, 9 + (strikes - 1) * 2.1);
+  duckUntil = performance.now() + (19 + strikes * 2.1) * 1000;
+  syncChoirLevel();
+  if (reduced.matches) return () => { stopRing(); stopChurch(); };
+  const pulse = document.createElement("i");
+  pulse.className = "big-ben-pulse";
+  pulse.ariaHidden = "true";
+  world.append(pulse);
+  const animation = pulse.animate([
+    { transform: "translate(-50%, -50%) scale(.7)", opacity: 0 },
+    { opacity: .75, offset: .12 },
+    { transform: "translate(-50%, -50%) scale(2.2)", opacity: 0 },
+  ], { duration: 1400, iterations: strikes + 5, easing: "ease-out" });
+  animation.onfinish = () => pulse.remove();
+  return () => { stopRing(); stopChurch(); animation.cancel(); pulse.remove(); };
+}
+watchLondonHour(hour => bigBen(hour));
 function ding(hz = 640): void {
   if (enabled && audio) tone(audio, [hz, hz * 1.6, 0, 0.25, 0.055]);
 }
@@ -205,6 +228,7 @@ document.addEventListener("keydown", startMusic, true);
 toggle("#sound", (on) => {
   enabled = on;
   syncEffects();
+  tour.syncVoice();
   if (!on) {
     sheepSounds.stop();
     voice.dispose();
@@ -529,7 +553,7 @@ const making = [
   ["Check every little detail", "We used Playwright and Chrome to check motion, sound and screen sizes."],
   ["One build, two homes", "We ship the same esbuild bundle to GitHub Pages and ChatGPT Sites."],
   ["Ready for the big screen", "We captured Wolly’s greeting as a GIF and an MP4 for sharing."],
-  ["Follow the guide", "Tour highlights the desktop controls and lets you pause, go back or skip ahead."],
+  ["Follow the guide", "Tour demonstrates real window actions, sheep tricks and London sights with narration, a spotlight and playback controls."],
   ["Cute things", "A little show of hops, naps, snacks, singing and penguin magic."],
   ["Hear the original sheep", "Yogurt’s desktop recordings play with jumps, meals, baths and other actions."],
   ["Baa from Wolly", "Browser-made bleats join the sheep’s greetings and curious moments."],
@@ -537,7 +561,9 @@ const making = [
   ["Hear the horns", "Ripples follow the bus and ferry horns as they move through London."],
   ["A visit from Santa", "Santa, elves and reindeer cross the bridge, ride the ferry and fly overhead."],
   ["Orion’s Belt", "Alnitak, Alnilam and Mintaka shine as the Three Kings look up and pass by."],
-  ["Codex friends fly by", "Clawd, TARS, Lil Finder Guy and Chiikawa make named cameo flights."],
+  ["Codex friends fly by", "Official Codex pet sprite sheets bring Codex, Dewey, Fireball, Rocky and their friends to life."],
+  ["A bigger penguin", "Wolly’s penguin costume now fills more of the scene while keeping its landing position."],
+  ["Hear Big Ben", "Westminster’s quarter bells lead into the hour strikes on London time. The Tour offers a short preview."],
   ["Room for surprises", "Free play mixes moving windows, holiday visitors and sheep actions."],
 ];
 const makingPanel = [
@@ -1602,13 +1628,11 @@ function render(p: Pet): void {
 }
 const hint = "Tap Wolly for a hop or drag to toss";
 let mode: "demo" | "tour" | "cute" | null = null;
-let tourCard: HTMLElement | undefined;
-let highlighted: Element | null = null;
-let tourPaused = false;
+let tourWindow: HTMLElement | undefined;
 function clearGuide(): void {
-  highlighted?.classList.remove("tour-highlight");
-  highlighted = null;
-  tourCard?.remove(); tourCard = undefined; tourPaused = false;
+  tour.close();
+  if (tourWindow?.isConnected) retire(tourWindow);
+  tourWindow = undefined;
 }
 let demo = 0,
   stage = 0,
@@ -1709,59 +1733,53 @@ el("#call").onclick = () => {
   ding();
 };
 el("#reset").onclick = reset;
-const guide = [
-  ["Welcome to Wolly", "This snowy London desktop is Wolly’s playground. Watch the scene come alive.", "main", () => { effect(width()*.5,height()*.3,"❄"); }],
-  ["Windows are platforms", "Drag a title bar, resize a corner, or close a window. Wolly can stand on its edge.", "main section:not(.pinned)", () => { const w = windows().find(w => !w.matches(".min,.pinned")) ?? panel(0); perch(selected,w); }],
-  ["Make a window", "New window adds another place to explore. Shuffle changes an untouched window.", "#add", () => { panel(3); }],
-  ["Meet Wolly", "Call Wolly back, or tap and drag the sheep. Tricks offers more actions.", "#call", () => { delight(selected); }],
-  ["Sheep tricks", "Wolly can hop, climb, nap, snack and turn into a penguin.", "#tricks", () => { if (!selected.base) perch(selected,null); action(selected,"Sleep"); }],
-  ["Cute things", "This button plays a little collection of sheep moments with their sounds.", "#cute", () => { if (!selected.base) perch(selected,null); action(selected,"Sing"); }],
-  ["Listen to London", "The distant choir has five carols. Adjust its volume or skip to the next one.", "#music", () => { playMusic(true); }],
-  ["Sound effects", "Sound controls the sheep and passing vehicles. Horns appear as ripples in the air.", "#sound", () => { citySound("ferry"); }],
-  ["Holiday visitors", "Santa, elves and reindeer visit London. The Three Kings follow Alnitak, Alnilam and Mintaka in Orion’s Belt.", "main", () => { visitLondon(world,visits[8],reduced.matches); visitLondon(world,visits[1],reduced.matches); }],
-  ["Codex friends fly by", "Look for named Codex pet cameos gliding past Wolly.", "main", () => { flyCodexFriend(world,reduced.matches,0); }],
-  ["Explore the community", "The Community and Making Wolly windows share kudos and the story behind the project. Panels restores them.", "#film", () => { pinWindows(); }],
-  ["See the full show", "Demo runs the longer action sequence. Tour ends here and free play resumes.", "#demo", () => {}],
-] as const;
-function guideStep(): void {
-  const entry = guide[stage++];
-  if (!entry) { stop(); return; }
-  clearTimeout(demo);
-  highlighted?.classList.remove("tour-highlight");
-  const [title, text, selector, perform] = entry;
-  highlighted = document.querySelector(selector);
-  highlighted?.classList.add("tour-highlight");
-  perform();
-  if (!tourCard) {
-    tourCard = document.createElement("aside"); tourCard.className = "tour-card";
-    tourCard.setAttribute("aria-label","Wolly guided tour"); document.body.append(tourCard);
+const target = (selector: string): (() => Element | null) => () => document.querySelector(selector);
+const latestTarget = (selector: string): (() => Element | null) => () => {
+  const matches = document.querySelectorAll(selector);
+  return matches[matches.length - 1] ?? null;
+};
+const tourPet = () => selected?.node ?? null;
+const tourLedged = () => tourWindow?.isConnected ? tourWindow : null;
+const tourTitle = () => tourWindow?.querySelector("article") ?? null;
+function tourPanel(): HTMLElement {
+  if (!tourWindow?.isConnected) {
+    tourWindow = panel(3);
+    tourWindow.dataset.keep = "yes";
   }
-  tourCard.replaceChildren();
-  const count = document.createElement("small"); count.textContent = "Tour · " + stage + " of " + guide.length;
-  const heading = document.createElement("h2"); heading.textContent = title;
-  const desc = document.createElement("p"); desc.textContent = text;
-  const controls = document.createElement("div");
-  const button = (label: string, fn: () => void) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; controls.append(b); };
-  button("Back", () => { stage = Math.max(0, stage-2); guideStep(); });
-  button("Next", () => { tourPaused = false; guideStep(); });
-  button("Pause", () => { clearTimeout(demo); tourPaused = true; demo = -1; tourCard?.querySelectorAll("button")[2]?.replaceWith(resumeButton()); });
-  button("End", stop);
-  tourCard.append(count,heading,desc,controls);
-  demo = window.setTimeout(guideStep, 6500);
+  return tourWindow;
 }
-function resumeButton(): HTMLButtonElement {
-  const b = document.createElement("button"); b.textContent = "Resume";
-  b.onclick = () => { tourPaused = false; b.replaceWith(pauseButton()); demo = window.setTimeout(guideStep,6500); };
-  return b;
-}
-function pauseButton(): HTMLButtonElement {
-  const b = document.createElement("button"); b.textContent = "Pause";
-  b.onclick = () => { clearTimeout(demo); tourPaused = true; demo = -1; b.replaceWith(resumeButton()); };
-  return b;
-}
+const guide: TourStep[] = [
+  { title: "Welcome to Wolly", text: "Welcome to snowy London. I’ll show you how Wolly explores this little desktop. You can pause, go back, or skip ahead at any time.", target: target("main") },
+  { title: "Create a window", text: "These windows are real platforms for Wolly. The New window button adds one to the desktop. I’ve opened a temporary North Pole window for our tour.", target: tourLedged, enter: () => { tourPanel(); } },
+  { title: "Move the title bar", text: "Drag a title bar to move a window. Watch our tour window slide across the desktop. Wolly can fall when the edge moves away.", target: tourTitle, enter: () => { const w = tourPanel(); perch(selected,w); moveWindow(w, width()*.52, height()*.38); } },
+  { title: "Resize a window", text: "Drag the striped corner to resize. A wider window gives Wolly more room to walk. Watch this one grow.", target: tourLedged, enter: () => { const w = tourPanel(); place(w,w.offsetLeft,w.offsetTop,Math.min(width()*.85,420),Math.min(height()*.4,230)); } },
+  { title: "Minimise and restore", text: "The minus button folds a window up. Its square button restores it. I’ll fold and reopen our tour window so you can see both states.", target: tourTitle, enter: () => { const w = tourPanel(); const b = w.querySelector("button")!; if (!w.classList.contains("min")) b.click(); const t = window.setTimeout(() => { if (w.isConnected && w.classList.contains("min")) b.click(); },1600); return () => { clearTimeout(t); if (w.isConnected && w.classList.contains("min")) b.click(); }; } },
+  { title: "Walking and climbing", text: "Wolly follows window edges and climbs their sides. Here’s a climb onto our window. Tap Wolly yourself later to give them a happy hop.", target: tourPet, enter: () => { const w = tourPanel(); selected.base = null; selected.x = w.offsetLeft-30; selected.y = w.offsetTop+w.offsetHeight; action(selected,"Climb"); } },
+  { title: "Gravity takes over", text: "When a platform moves away, Wolly falls and lands on the next surface. Watch the window move out from underneath our sheep.", target: tourPet, enter: () => { const w = tourPanel(); perch(selected,w); const t = window.setTimeout(() => { if (w.isConnected && selected.base === w) moveWindow(w,Math.max(6,w.offsetLeft-150),Math.min(height()-w.offsetHeight-6,w.offsetTop+100)); },900); return () => clearTimeout(t); } },
+  { title: "Close a window", text: "The cross closes a window. Wolly can fall when their platform disappears. I’ll close only the temporary window we created for this tour.", target: tourPet, enter: () => { const w = tourPanel(); perch(selected,w); const t = window.setTimeout(() => { if (w.isConnected) retire(w); },1100); return () => clearTimeout(t); } },
+  { title: "Call and interact", text: "Call Wolly brings your sheep back. Tap them for a hop, or drag and release to toss them. Try it after the tour.", target: tourPet, enter: () => { perch(selected,null); delight(selected); } },
+  { title: "Sheep tricks", text: "The Tricks menu lets you choose a nap, snack, flip, climb, song or another sheep. Wolly is taking a short nap now.", target: target("#tricks"), enter: () => { perch(selected,null); action(selected,"Sleep"); } },
+  { title: "A penguin in London", text: "Choose Penguin from Tricks to turn Wolly into a little winter visitor. The costume wears off by itself.", target: tourPet, enter: () => { perch(selected,null); transform(selected,12); action(selected,"Sit"); } },
+  { title: "Cute things", text: "Cute things runs a short collection of Wolly’s hops, snacks, naps and songs. Here’s a preview of a happy hop.", target: target("#cute"), enter: () => { if (selected.penguin) transform(selected,0); perch(selected,null); delight(selected); } },
+  { title: "London comes alive", text: "The London Eye turns, the moon and stars drift, and lights shimmer in the houses. Watch the bus and ferry travel through the scene.", target: target("main canvas") },
+  { title: "Hear Big Ben", text: "On the London hour, Westminster chimes and Big Ben strikes. A distant church bell follows. Here’s a short preview of the bells.", target: target("main"), enter: () => bigBen(1, true) },
+  { title: "Santa’s sleigh", text: "Santa, elves and reindeer visit in different groups. Watch this sleigh cross the sky, with its reindeer leading the way.", target: latestTarget(".holiday-visitor"), enter: () => visitLondon(world,visits[1],reduced.matches) },
+  { title: "The Three Kings", text: "The kings look for the three bright stars of Orion’s Belt, Alnitak, Alnilam and Mintaka. Watch them pause and look up.", target: latestTarget(".king-procession"), enter: () => visitLondon(world,visits[8],reduced.matches) },
+  { title: "Codex friends", text: "Official Codex pets glide past with their names. This is Dewey, one of the companions you may spot during free play.", target: latestTarget(".codex-flyby"), enter: () => flyCodexFriend(world,reduced.matches,1) },
+  { title: "Community and credits", text: "The Community window rotates thank-yous from builders. Making Wolly tells the story of the models, artwork and code. Use Panels to bring these windows back.", target: target(".credits") , enter: () => { pinWindows(); } },
+  { title: "The film window", text: "The Shipmas panel links to Andy’s film. You can also choose a local MP4 to loop. Panels restores the film and the other pinned windows.", target: target(".film") },
+  { title: "The distant choir", text: "Choir plays five carols from the direction of St Paul’s. Use the slider to set the volume and the skip button for the next song.", target: target("#volume"), enter: () => { playMusic(true); } },
+  { title: "Sound and special effects", text: "Sound controls Wolly’s bleats, vehicle horns and effects. The ferry’s horn sends visible ripples through the air. Tap the sky for fireworks.", target: target("#sound"), enter: () => { citySound("ferry"); } },
+  { title: "Your turn", text: "That’s the desktop. Demo runs a longer show, and free play lets Wolly and the windows wander naturally. Replay this tour whenever you like.", target: target("#demo") },
+];
+const tour = createDesktopTour({
+  steps: guide, voiceEnabled: () => enabled,
+  onNarrating: (on) => { narrating = on; syncChoirLevel(); },
+  onExit: () => { stop(); el("#tour").focus(); },
+});
 el("#tour").onclick = () => {
   if (mode === "tour") { stop(); return; }
-  stop(); mode = "tour"; el("#tour").ariaPressed = "true"; menu.hidden = true; guideStep();
+  stop(); mode = "tour"; demo = -1; el("#tour").ariaPressed = "true"; menu.hidden = true; tour.start();
 };
 const cuteActions = ["Happy hop","Snack","Sit","Sleep","Sing","Curious","Flip","Bath","Penguin","Happy hop"];
 function cuteStep(): void {
