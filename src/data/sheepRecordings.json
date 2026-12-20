@@ -1,0 +1,142 @@
+{
+  "sneeze": {
+    "file": "9713cab12dd5.mp3",
+    "probability": 1.0
+  },
+  "jump": {
+    "file": "0d4384a7ee92.mp3",
+    "probability": 0.5
+  },
+  "eat": {
+    "file": "9c7b15e62385.mp3",
+    "probability": 1.0
+  },
+  "jump_down": {
+    "file": "0d4384a7ee92.mp3",
+    "probability": 0.5
+  },
+  "eat 2": {
+    "file": "e10471f11035.mp3",
+    "probability": 1.0
+  },
+  "eat 3": {
+    "file": "e8f37a5520c7.mp3",
+    "probability": 1.0
+  },
+  "eat 4": {
+    "file": "c2259b88d2da.mp3",
+    "probability": 1.0
+  },
+  "eat 5": {
+    "file": "165aa6c8c66f.mp3",
+    "probability": 1.0
+  },
+  "chasewstartA": {
+    "file": "0d4384a7ee92.mp3",
+    "probability": 0.5
+  },
+  "blastoffb": {
+    "file": "5c2731e35b93.mp3",
+    "probability": 1.0
+  },
+  "eat 1": {
+    "file": "8a7cf1b0e5b2.mp3",
+    "probability": 1.0
+  },
+  "king_jump": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "king_jump_up": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "king_jump_down": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "walk_task6": {
+    "file": "a875378fec3a.mp3",
+    "probability": 1.0
+  },
+  "king_jump_top": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "king_jumpB": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "king_jumpB_up": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "king_jumpB_down": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "king_jumpB_top": {
+    "file": "b082a369170c.mp3",
+    "probability": 0.5
+  },
+  "king_fall_spawn": {
+    "file": "a875378fec3a.mp3",
+    "probability": 1.0
+  },
+  "king_fall_ded": {
+    "file": "f8a5bbfb4476.mp3",
+    "probability": 1.0
+  },
+  "handstand_failend": {
+    "file": "cda544feade4.mp3",
+    "probability": 1.0
+  },
+  "jump_down4": {
+    "file": "cda544feade4.mp3",
+    "probability": 1.0
+  },
+  "bath_start": {
+    "file": "0d4384a7ee92.mp3",
+    "probability": 0.5
+  },
+  "spin_kill": {
+    "file": "f8a5bbfb4476.mp3",
+    "probability": 1.0
+  },
+  "alien_kill": {
+    "file": "f8a5bbfb4476.mp3",
+    "probability": 1.0
+  },
+  "blastoffc": {
+    "file": "f8a5bbfb4476.mp3",
+    "probability": 1.0
+  },
+  "fall_die": {
+    "file": "f8a5bbfb4476.mp3",
+    "probability": 1.0
+  },
+  "quick_deadA": {
+    "file": "f8a5bbfb4476.mp3",
+    "probability": 1.0
+  },
+  "quick_deadB": {
+    "file": "f8a5bbfb4476.mp3",
+    "probability": 1.0
+  },
+  "bath1c": {
+    "file": "bd942f7e3045.mp3",
+    "probability": 1.0
+  },
+  "bath_startC": {
+    "file": "bd942f7e3045.mp3",
+    "probability": 1.0
+  },
+  "tongue_flick2": {
+    "file": "afda1b5da3e1.mp3",
+    "probability": 1.0
+  },
+  "wall_kickjump": {
+    "file": "0d4384a7ee92.mp3",
+    "probability": 0.5
+  }
+}

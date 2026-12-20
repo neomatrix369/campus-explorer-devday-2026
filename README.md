@@ -96,3 +96,11 @@ Sound includes waves and a horn as the ferry leaves. Choose Tricks → Black she
 The Community window rotates through event credits and short thank-you quotes from London and Paris. Select a quote to open its original X post, or use the arrows to browse.
 
 Making Wolly rotates through the tools, artwork, sound and release process. Use its arrows to browse or View code to open the [browser source](https://github.com/neomatrix369/neomatrix369.github.io/tree/main/pet-wolly/source). Panels restores the window after minimising it.
+
+### Wolly’s guided moments
+
+Use **Tour** for a guided walk with Back, Next, Pause and End. **Cute things** plays a short sequence of sheep actions. Both return to free play when finished. Sound must be enabled and the browser must have received a user interaction.
+
+The sheep action recordings come from [gSheep Yellow / Yogurt by Oliver B.](https://github.com/Adrianotiger/desktopPet/blob/master/Pets/yellow_sheep/animations.xml). Vocal bleats are synthesized in the browser. The choir starts at the volume shown on the slider and briefly recedes during sheep sounds. Browsers do not expose the operating system’s speaker volume.
+
+Holiday visitors cross the scene occasionally. The Three Kings pause beneath the three named stars of [Orion’s Belt](https://www.mos.org/article/getting-know-orion-belt), and named Codex pet cameos fly by in original pixel interpretations.

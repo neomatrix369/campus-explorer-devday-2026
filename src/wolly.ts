@@ -2,6 +2,8 @@ import { cathedralX, soundWaves, londonNight, skylineHeight, streetWindows } fro
 import { constellation, snowSpiral } from "./wollyMagic";
 import "./wolly.css";
 import { loadSheep, animateSheep, greetingLength } from "./wollySprites";
+import { createSheepSounds } from "./wollySheepSounds";
+import { visits, visitLondon, nightStars, flyCodexFriend } from "./wollyVisitors";
 import { createSoundscape } from "./utils/soundscape";
 const el = (s: string) => document.querySelector<HTMLElement>(s)!;
 const world = el("main"),
@@ -13,6 +15,17 @@ const clamp = (x: number, max: number, min = 0) =>
   Math.max(min, Math.min(x, max));
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const voice = createSoundscape();
+const sheepSounds = createSheepSounds();
+let duckUntil = 0;
+function duckChoir(): void {
+  duckUntil = performance.now() + 1800;
+  syncChoirLevel();
+}
+function syncChoirLevel(): void {
+  if (!audio || !musicGain) return;
+  const level = volume.valueAsNumber / 100 * (performance.now() < duckUntil ? .55 : 1);
+  musicGain.gain.setTargetAtTime(level, audio.currentTime, .15);
+}
 let audio: AudioContext | undefined,
   enabled = true,
   z = 1;
@@ -65,7 +78,7 @@ document.addEventListener("keydown", unlockAudio, true);
 volume.oninput = () => {
   unlockAudio();
   const level = volume.valueAsNumber;
-  musicGain!.gain.setTargetAtTime(level / 100, audio!.currentTime, 0.02);
+  syncChoirLevel();
   volume.title = "Choir volume " + level + "%";
   volume.setAttribute("aria-valuetext", level + "%");
   if (level > 0 && musicButton.ariaPressed !== "true") playMusic(true);
@@ -193,6 +206,7 @@ toggle("#sound", (on) => {
   enabled = on;
   syncEffects();
   if (!on) {
+    sheepSounds.stop();
     voice.dispose();
     speechSynthesis.cancel();
   }
@@ -381,6 +395,8 @@ function freePlay(dt: number): void {
   nextChange -= dt;
   if (nextChange > 0) return;
   nextChange = 6 + Math.random() * 5;
+  if (Math.random() < .22) { visitLondon(world, pick(visits), reduced.matches); }
+  else if (Math.random() < .20) { flyCodexFriend(world, reduced.matches); }
   const all = windows();
   const available = all.filter(
     (w) =>
@@ -1145,6 +1161,7 @@ function transform(p: Pet, seconds: number): void {
   ding(seconds ? 760 : 510);
 }
 function action(p: Pet, s: string): void {
+  if (enabled) sheepSounds.play(s, audio, mode === "cute", duckChoir);
   if (s === "Penguin") {
     transform(p, p.penguin ? 0 : 14);
     return;
@@ -1574,11 +1591,23 @@ function render(p: Pet): void {
   prop.style.transform = "translateY(" + Math.sin(a * 7) * 4 + "px)";
 }
 const hint = "Tap Wolly for a hop or drag to toss";
+let mode: "demo" | "tour" | "cute" | null = null;
+let tourCard: HTMLElement | undefined;
+let highlighted: Element | null = null;
+let tourPaused = false;
+function clearGuide(): void {
+  highlighted?.classList.remove("tour-highlight");
+  highlighted = null;
+  tourCard?.remove(); tourCard = undefined; tourPaused = false;
+}
 let demo = 0,
   stage = 0,
   platform: HTMLElement | undefined;
 function stop(): void {
   clearTimeout(demo);
+  clearGuide();
+  mode = null;
+  el("#tour").ariaPressed = "false"; el("#cute").ariaPressed = "false";
   if (platform?.isConnected) {
     release(platform);
     platform.remove();
@@ -1670,6 +1699,75 @@ el("#call").onclick = () => {
   ding();
 };
 el("#reset").onclick = reset;
+const guide = [
+  ["Welcome to Wolly", "This snowy London desktop is Wolly’s playground. Watch the scene come alive.", "main", () => { effect(width()*.5,height()*.3,"❄"); }],
+  ["Windows are platforms", "Drag a title bar, resize a corner, or close a window. Wolly can stand on its edge.", "main section:not(.pinned)", () => { const w = windows().find(w => !w.matches(".min,.pinned")) ?? panel(0); perch(selected,w); }],
+  ["Make a window", "New window adds another place to explore. Shuffle changes an untouched window.", "#add", () => { panel(3); }],
+  ["Meet Wolly", "Call Wolly back, or tap and drag the sheep. Tricks offers more actions.", "#call", () => { delight(selected); }],
+  ["Sheep tricks", "Wolly can hop, climb, nap, snack and turn into a penguin.", "#tricks", () => { if (!selected.base) perch(selected,null); action(selected,"Sleep"); }],
+  ["Cute things", "This button plays a little collection of sheep moments with their sounds.", "#cute", () => { if (!selected.base) perch(selected,null); action(selected,"Sing"); }],
+  ["Listen to London", "The distant choir has five carols. Adjust its volume or skip to the next one.", "#music", () => { playMusic(true); }],
+  ["Sound effects", "Sound controls the sheep and passing vehicles. Horns appear as ripples in the air.", "#sound", () => { citySound("ferry"); }],
+  ["Holiday visitors", "Santa, elves and reindeer visit London. The Three Kings follow Alnitak, Alnilam and Mintaka in Orion’s Belt.", "main", () => { visitLondon(world,visits[8],reduced.matches); visitLondon(world,visits[1],reduced.matches); }],
+  ["Codex friends fly by", "Look for named Codex pet cameos gliding past Wolly.", "main", () => { flyCodexFriend(world,reduced.matches,0); }],
+  ["Explore the community", "The Community and Making Wolly windows share kudos and the story behind the project. Panels restores them.", "#film", () => { pinWindows(); }],
+  ["See the full show", "Demo runs the longer action sequence. Tour ends here and free play resumes.", "#demo", () => {}],
+] as const;
+function guideStep(): void {
+  const entry = guide[stage++];
+  if (!entry) { stop(); return; }
+  clearTimeout(demo);
+  highlighted?.classList.remove("tour-highlight");
+  const [title, text, selector, perform] = entry;
+  highlighted = document.querySelector(selector);
+  highlighted?.classList.add("tour-highlight");
+  perform();
+  if (!tourCard) {
+    tourCard = document.createElement("aside"); tourCard.className = "tour-card";
+    tourCard.setAttribute("aria-label","Wolly guided tour"); document.body.append(tourCard);
+  }
+  tourCard.replaceChildren();
+  const count = document.createElement("small"); count.textContent = "Tour · " + stage + " of " + guide.length;
+  const heading = document.createElement("h2"); heading.textContent = title;
+  const desc = document.createElement("p"); desc.textContent = text;
+  const controls = document.createElement("div");
+  const button = (label: string, fn: () => void) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; controls.append(b); };
+  button("Back", () => { stage = Math.max(0, stage-2); guideStep(); });
+  button("Next", () => { tourPaused = false; guideStep(); });
+  button("Pause", () => { clearTimeout(demo); tourPaused = true; demo = -1; tourCard?.querySelectorAll("button")[2]?.replaceWith(resumeButton()); });
+  button("End", stop);
+  tourCard.append(count,heading,desc,controls);
+  demo = window.setTimeout(guideStep, 6500);
+}
+function resumeButton(): HTMLButtonElement {
+  const b = document.createElement("button"); b.textContent = "Resume";
+  b.onclick = () => { tourPaused = false; b.replaceWith(pauseButton()); demo = window.setTimeout(guideStep,6500); };
+  return b;
+}
+function pauseButton(): HTMLButtonElement {
+  const b = document.createElement("button"); b.textContent = "Pause";
+  b.onclick = () => { clearTimeout(demo); tourPaused = true; demo = -1; b.replaceWith(resumeButton()); };
+  return b;
+}
+el("#tour").onclick = () => {
+  if (mode === "tour") { stop(); return; }
+  stop(); mode = "tour"; el("#tour").ariaPressed = "true"; menu.hidden = true; guideStep();
+};
+const cuteActions = ["Happy hop","Snack","Sit","Sleep","Sing","Curious","Flip","Bath","Penguin","Happy hop"];
+function cuteStep(): void {
+  const name = cuteActions[stage++];
+  if (!name) { stop(); return; }
+  status.textContent = "Cute things · " + name;
+  if (!selected.base && !["Happy hop","Flip","Penguin"].includes(name)) perch(selected,null);
+  if (name === "Happy hop") delight(selected);
+  else if (name === "Penguin") { transform(selected,6); say(selected,"Waddle!"); }
+  else { action(selected,name); effect(selected.x,selected.y-selected.size*.5,"♥"); }
+  demo = window.setTimeout(cuteStep, name === "Sleep" ? 4800 : 3200);
+}
+el("#cute").onclick = () => {
+  if (mode === "cute") { stop(); return; }
+  stop(); mode = "cute"; el("#cute").ariaPressed = "true"; menu.hidden = true; cuteStep();
+};
 const show = [
   "Walk",
   "Happy hop",
@@ -1796,10 +1894,8 @@ function scene(): void {
   );
 }
 el("#demo").onclick = () => {
-  if (demo) {
-    stop();
-    return;
-  }
+  if (mode === "demo") { stop(); return; }
+  stop(); mode = "demo";
   menu.hidden = true;
   el("#demo").textContent = "■ Stop";
   scene();
@@ -1843,12 +1939,14 @@ void loadSheep().catch(() => {
   status.textContent = "Offline · using winter artwork";
 });
 const paintNight = londonNight(world, reduced, citySound);
+nightStars(world);
 let last = performance.now();
 function loop(t: number): void {
   const dt = clamp((t - last) / 1000, 0.05);
   last = t;
   paintNight(dt);
   updateChoir();
+  if (duckUntil && performance.now() >= duckUntil) { duckUntil = 0; syncChoirLevel(); }
   freePlay(dt);
   advanceWindows(dt);
   pets.forEach((p) => step(p, dt));
