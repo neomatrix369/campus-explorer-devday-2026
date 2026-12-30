@@ -960,3 +960,74 @@ section.build-window article { background: #98e3d4; }
   pointer-events: none;
   opacity: 0;
 }
+.new-year-burst {
+  position: absolute;
+  z-index: 19999;
+  width: clamp(42px, 6vw, 76px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbd8 0 3%, #ffe573 5% 8%, transparent 12%),
+    conic-gradient(from 0deg, transparent 0 7deg, #fff2a8 8deg 10deg, transparent 11deg 37deg, #ff9dcd 39deg 41deg, transparent 42deg 77deg, #8bfaff 79deg 81deg, transparent 82deg 118deg, #ffdc79 120deg 122deg, transparent 123deg 177deg, #fff2a8 179deg 181deg, transparent 182deg 238deg, #8bfaff 240deg 242deg, transparent 243deg 299deg, #ff9dcd 301deg 303deg, transparent 304deg);
+  filter: drop-shadow(0 0 8px #ffe89c);
+}
+.new-year-label {
+  position: absolute;
+  z-index: 20000;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #ffe291;
+  border-radius: 8px;
+  background: #151337e8;
+  color: #fff2d8;
+  padding: 7px 12px;
+  font: bold 14px/1.25 system-ui, sans-serif;
+  box-shadow: 0 0 16px #e0b96170;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .new-year-burst { display: none; } }
+
+/* The small pennant rides just above Wolly's back without covering the sheep. */
+.pet .new-year-flag {
+  position: absolute;
+  left: 65%;
+  top: -15%;
+  width: 34px;
+  height: 34px;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #16122c99);
+}
+.new-year-flag-pole {
+  position: absolute;
+  left: 4px;
+  top: 6px;
+  width: 2px;
+  height: 28px;
+  border-radius: 2px;
+  background: linear-gradient(90deg,#b2813b,#fff0b2 55%,#8b5a29);
+}
+.new-year-flag-cloth {
+  position: absolute;
+  left: 6px;
+  top: 5px;
+  min-width: 25px;
+  height: 21px;
+  padding: 0 2px;
+  border: 1px solid #fff2d2;
+  border-radius: 3px 5px 5px 3px;
+  background: #fffdf5;
+  box-shadow: 1px 2px 2px #15112a66;
+  font: 18px/19px "Apple Color Emoji","Segoe UI Emoji",sans-serif;
+  text-align: center;
+  transform-origin: left center;
+  animation: new-year-pennant-wave 1.3s ease-in-out infinite alternate;
+}
+@keyframes new-year-pennant-wave {
+  from { transform: perspective(36px) rotateY(-12deg) rotate(-2deg); }
+  to { transform: perspective(36px) rotateY(19deg) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-year-flag-cloth { animation: none; }
+}

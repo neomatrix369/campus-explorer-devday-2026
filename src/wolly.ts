@@ -4,6 +4,7 @@ import "./wolly.css";
 import { loadSheep, animateSheep, greetingLength } from "./wollySprites";
 import { createDesktopTour, type TourStep } from "./wollyTour";
 import { ringChurch, ringWestminster, watchLondonHour } from "./wollyBells";
+import { createNewYearRelay } from "./wollyNewYear";
 import { createSheepSounds } from "./wollySheepSounds";
 import { visits, visitLondon, nightStars, flyCodexFriend } from "./wollyVisitors";
 import { createSoundscape } from "./utils/soundscape";
@@ -18,6 +19,7 @@ const clamp = (x: number, max: number, min = 0) =>
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const voice = createSoundscape();
 const sheepSounds = createSheepSounds();
+let newYearRelay: { tick: () => void; stop: () => void } | undefined;
 let duckUntil = 0, narrating = false;
 function duckChoir(): void {
   duckUntil = performance.now() + 1800;
@@ -263,6 +265,20 @@ function effect(x: number, y: number, mark = "✦"): void {
     ).onfinish = () => s.remove();
   }
 }
+function fireworks(x: number, y: number): void {
+  effect(x, y, "✦");
+  const burst = document.createElement("i");
+  burst.className = "new-year-burst";
+  burst.style.left = x + "px";
+  burst.style.top = y + "px";
+  world.append(burst);
+  burst.animate(
+    [{ transform: "translate(-50%,-50%) scale(.15)", opacity: 0 }, { opacity: 1, offset: .2 }, { transform: "translate(-50%,-50%) scale(1.8)", opacity: 0 }],
+    { duration: 1450, easing: "ease-out" },
+  ).onfinish = () => burst.remove();
+  citySound("firework");
+}
+newYearRelay = createNewYearRelay(world, () => pets.map(p => p.node), fireworks);
 for (let i = 0; i < 85; i++) {
   const f = document.createElement("div");
   f.className = "flake";
@@ -1979,6 +1995,7 @@ function loop(t: number): void {
   advanceWindows(dt);
   pets.forEach((p) => step(p, dt));
   greetFlock();
+  newYearRelay?.tick();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

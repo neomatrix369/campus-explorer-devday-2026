@@ -108,3 +108,7 @@ Holiday visitors cross the scene occasionally. The Three Kings pause beneath the
 The guided Tour now demonstrates window movement, resizing, minimising and closing, sheep physics and tricks, visitors, sound, and the pinned panels. Its spotlight follows the subject. Use the voice toggle, arrow keys, Space or Escape to control the walkthrough. The penguin scales with Wolly. Codex cameos use the [official Codex sprite sheet](https://persistent.oaistatic.com/codex/pets/v1/codex-spritesheet-v4.webp) and its companion sheets served by OpenAI.
 
 When Sound is enabled and the page is active, a synthesized Westminster chime and the number of London-hour strikes play on the hour, followed by a quiet church bell. Tour includes a short preview. The sound is a browser synthesis, not a recording of the real bells. See [UK Parliament](https://www.parliament.uk/about/living-heritage/building/palace/big-ben/facts-figures/) for the real bells.
+
+### Worldwide New Year fireworks relay
+
+Between 10:00 UTC 31 December 2026 and 11:00 UTC 1 January 2027, the site runs a continuous fireworks relay. Eleven representative locations are ordered from Kiritimati to American Samoa. Published show runtimes set proportional slots; where a runtime is unavailable, the schedule uses the median known runtime as a display estimate so the first and last time zones still appear. During a city's segment, fireworks appear and Wolly carries that country's flag on a small back pennant. The relay stops at the UTC end boundary. Reference runtimes and links are in `src/wollyNewYearData.ts`.
