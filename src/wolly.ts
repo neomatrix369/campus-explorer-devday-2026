@@ -1175,7 +1175,8 @@ function separateFlock(): void {
         stationary.includes(q.state)
       )
         continue;
-      const separation = (p.size + q.size) * 0.6;
+      // Leave a visible gap between the artwork, not only the hit boxes.
+      const separation = (p.size + q.size) * 0.75;
       if (Math.abs(q.x - p.x) >= separation) continue;
       const baseLeft = p.base?.offsetLeft ?? 0;
       const baseRight = baseLeft + (p.base?.offsetWidth ?? width());
