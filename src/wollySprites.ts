@@ -41,6 +41,12 @@ export function pose(
   loop = false,
   repeatFrom = 0,
 ): void {
+  if (!clips.size) {
+    // The lightweight 4×2 fallback sheet starts with an exact original walk
+    // frame. Until the full XML atlas is ready, keep that frame aligned.
+    node.style.backgroundPosition = "0% 0%";
+    return;
+  }
   const tiles = sequence.flatMap((id) => clips.get(id) ?? [2]);
   const tick = Math.floor(time * rate);
   const frame =
