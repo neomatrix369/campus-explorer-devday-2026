@@ -963,7 +963,7 @@ section.build-window article { background: #98e3d4; }
 .new-year-burst {
   position: absolute;
   z-index: 19999;
-  width: clamp(42px, 6vw, 76px);
+  width: clamp(84px, 11vw, 138px);
   aspect-ratio: 1;
   pointer-events: none;
   border-radius: 50%;
@@ -981,12 +981,24 @@ section.build-window article { background: #98e3d4; }
   border-radius: 8px;
   background: #151337e8;
   color: #fff2d8;
-  padding: 7px 12px;
-  font: bold 14px/1.25 system-ui, sans-serif;
-  box-shadow: 0 0 16px #e0b96170;
+  padding: 9px 16px;
+  font: 900 16px/1.25 system-ui, sans-serif;
+  box-shadow: 0 0 22px #ffe291a8;
+  white-space: nowrap;
   pointer-events: none;
 }
+.new-year-arrival {
+  animation: new-year-arrival 900ms cubic-bezier(.16,.76,.28,1) both;
+}
+@keyframes new-year-arrival {
+  0% { opacity: .45; transform: translateX(-50%) scale(.72); box-shadow: 0 0 0 #ffe29100; }
+  65% { opacity: 1; transform: translateX(-50%) scale(1.1); box-shadow: 0 0 34px #ffe291d9; }
+  100% { opacity: 1; transform: translateX(-50%) scale(1); box-shadow: 0 0 22px #ffe291a8; }
+}
 @media (prefers-reduced-motion: reduce) { .new-year-burst { display: none; } }
+@media (max-width: 560px) {
+  .new-year-label { max-width: calc(100vw - 16px); white-space: normal; text-align: center; font-size: 12px; }
+}
 
 /* The small pennant rides just above Wolly's back without covering the sheep. */
 .pet .new-year-flag {

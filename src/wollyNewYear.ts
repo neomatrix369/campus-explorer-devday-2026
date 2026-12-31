@@ -14,8 +14,9 @@ export interface FireworkBeat {
 export function createNewYearRelay(
   world: HTMLElement,
   pets: () => readonly HTMLElement[],
-  burst: (x: number, y: number) => void,
+  burst: (x: number, y: number, playSound?: boolean) => void,
   now: () => number = Date.now,
+  onCityChange: (city: NewYearCity) => void = () => {},
 ): { tick: () => void; stop: () => void } {
   const beats = scheduleBeats();
   let activeCity = "";
@@ -46,7 +47,15 @@ export function createNewYearRelay(
         label.setAttribute("aria-live", "polite");
         world.append(label);
       }
-      label.textContent = `${beat.city.flag} ${beat.city.name} · ${beat.city.country} · New Year fireworks`;
+      label.textContent = `🎆 ${beat.city.flag} ${beat.city.name} · ${beat.city.country} · New Year!`;
+      label.classList.remove("new-year-arrival");
+      void label.offsetWidth;
+      label.classList.add("new-year-arrival");
+      shots = time;
+      burst(world.clientWidth * 0.25, world.clientHeight * 0.19, false);
+      burst(world.clientWidth * 0.5, world.clientHeight * 0.12, false);
+      burst(world.clientWidth * 0.75, world.clientHeight * 0.22, false);
+      onCityChange(beat.city);
     }
     if (time - shots >= 1800) {
       shots = time;

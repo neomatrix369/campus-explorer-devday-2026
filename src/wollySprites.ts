@@ -1,6 +1,5 @@
 /** Same runtime catalog as native-pet/PetCatalog.swift. Artwork credited to LiL_Stenly. */
-const catalog =
-  "https://raw.githubusercontent.com/Adrianotiger/desktopPet/master/Pets/esheep64/animations.xml";
+const catalog = "./wolly/animations.xml";
 const clips = new Map<number, number[]>();
 export async function loadSheep(): Promise<void> {
   const response = await fetch(catalog, {

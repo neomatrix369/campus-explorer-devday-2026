@@ -265,20 +265,35 @@ function effect(x: number, y: number, mark = "✦"): void {
     ).onfinish = () => s.remove();
   }
 }
-function fireworks(x: number, y: number): void {
-  effect(x, y, "✦");
-  const burst = document.createElement("i");
-  burst.className = "new-year-burst";
-  burst.style.left = x + "px";
-  burst.style.top = y + "px";
-  world.append(burst);
-  burst.animate(
-    [{ transform: "translate(-50%,-50%) scale(.15)", opacity: 0 }, { opacity: 1, offset: .2 }, { transform: "translate(-50%,-50%) scale(1.8)", opacity: 0 }],
-    { duration: 1450, easing: "ease-out" },
-  ).onfinish = () => burst.remove();
-  citySound("firework");
+function fireworks(x: number, y: number, playSound = true): void {
+  if (!reduced.matches) {
+    effect(x, y, "✦");
+    const burst = document.createElement("i");
+    burst.className = "new-year-burst";
+    burst.style.left = x + "px";
+    burst.style.top = y + "px";
+    world.append(burst);
+    burst.animate(
+      [{ transform: "translate(-50%,-50%) scale(.12) rotate(-12deg)", opacity: 0 }, { opacity: 1, offset: .18 }, { transform: "translate(-50%,-50%) scale(2.35) rotate(12deg)", opacity: 0 }],
+      { duration: 2200, easing: "cubic-bezier(.16,.68,.28,1)" },
+    ).onfinish = () => burst.remove();
+  }
+  if (playSound) citySound("firework");
 }
-newYearRelay = createNewYearRelay(world, () => pets.map(p => p.node), fireworks);
+newYearRelay = createNewYearRelay(
+  world,
+  () => pets.map((p) => p.node),
+  fireworks,
+  Date.now,
+  (city) => {
+    citySound("firework");
+    const pet = pets[0];
+    if (pet) {
+      delight(pet);
+      say(pet, `${city.flag} ${city.name.split(" · ")[0]}!`);
+    }
+  },
+);
 for (let i = 0; i < 85; i++) {
   const f = document.createElement("div");
   f.className = "flake";
@@ -294,18 +309,37 @@ for (let i = 0; i < 85; i++) {
     Math.random();
   world.append(f);
 }
-const panels = [
+const countdownPanel: [string, string, string] = [
+  "Countdown",
+  "clock",
+  "★ CHRISTMAS IN ★<em></em>DAYS · HRS · MIN · SEC",
+];
+const panels: [string, string, string][] = [
   ["London.png", "bus", streetWindows()],
   [
     "Wish list",
     "note",
     '<label><input type="checkbox" checked> Hang the lights</label><label><input type="checkbox"> Wrap presents</label><label><input type="checkbox"> Feed Wolly</label>',
   ],
-  ["Countdown", "clock", "★ CHRISTMAS IN ★<em></em>DAYS · HRS · MIN · SEC"],
   ["North Pole", "post", "<b>✉</b>Letters to Santa<br>Express delivery"],
   ["Snow report", "weather", "<b>❄ −2°C</b>London · Snow showers"],
   ["Night bus", "ticket", "<b>№ 05</b>Westminster → Home"],
 ];
+function christmasCountdownVisible(now: Date): boolean {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/London",
+    day: "numeric",
+    month: "numeric",
+  }).formatToParts(now);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  return (month === 10 && day >= 25) || (month === 11 && day < 25);
+}
+function availablePanels(now = new Date()): [string, string, string][] {
+  return christmasCountdownVisible(now)
+    ? [...panels.slice(0, 2), countdownPanel, ...panels.slice(2)]
+    : panels;
+}
 // London is on GMT throughout December and January.
 function festiveOpacity(now: Date): number {
   const month = now.getUTCMonth();
@@ -317,6 +351,10 @@ function festiveOpacity(now: Date): number {
 function clock(): void {
   const now = new Date(),
     date = new Date(now.getFullYear(), 11, 25);
+  if (!christmasCountdownVisible(now)) {
+    const countdown = world.querySelector<HTMLElement>("section .clock")?.closest("section");
+    if (countdown) retire(countdown);
+  }
   const opacity = festiveOpacity(now).toFixed(4);
   if (world.style.getPropertyValue("--festive") !== opacity)
     world.style.setProperty("--festive", opacity);
@@ -328,7 +366,7 @@ function clock(): void {
     minute: "2-digit",
   });
   document
-    .querySelectorAll("em")
+    .querySelectorAll(".clock em")
     .forEach(
       (e) =>
         (e.textContent = [
@@ -341,6 +379,7 @@ function clock(): void {
           .join(":")),
     );
 }
+clock();
 setInterval(clock, 1000);
 const windows = () => Array.from(world.querySelectorAll("section"));
 function place(
@@ -807,12 +846,13 @@ el("#film").onclick = () => {
   el(".film").parentElement!.animate([{ opacity: 0.6 }, { opacity: 1 }], 380);
 };
 function panel(index: number): HTMLElement {
+  const choices = availablePanels();
   const [title, style, body] =
       index === -3 ? makingPanel : index === -2
         ? creditsPanel
         : index === -1
           ? filmPanel
-          : panels[index % panels.length],
+          : choices[index % choices.length],
     w = document.createElement("section");
   w.innerHTML =
     "<article><b>" +
@@ -827,7 +867,7 @@ function panel(index: number): HTMLElement {
     body +
     "</aside><u></u>";
   world.append(w);
-  w.dataset.panel = String(index % panels.length);
+  w.dataset.panel = String(index % choices.length);
   w.addEventListener(
     "pointerdown",
     () => {
@@ -911,7 +951,8 @@ function panel(index: number): HTMLElement {
   return w;
 }
 function shuffle(manual = false): void {
-  const all = windows(),
+  const choices = availablePanels(),
+    all = windows(),
     available = all.filter(
       (w) =>
         !w.classList.contains("min") &&
@@ -924,11 +965,11 @@ function shuffle(manual = false): void {
     return;
   }
   const w = pick(available),
-    options = panels
+    options = choices
       .map((_, i) => i)
       .filter((i) => i > 0 && !all.some((v) => Number(v.dataset.panel) === i));
-  const index = pick(options.length ? options : [1, 2, 3, 4, 5]);
-  const [title, style, body] = panels[index];
+  const index = pick(options.length ? options : choices.map((_, i) => i).filter((i) => i > 0));
+  const [title, style, body] = choices[index];
   w.dataset.panel = String(index);
   w.querySelector("b")!.textContent = title;
   const content = w.querySelector("aside")!;
