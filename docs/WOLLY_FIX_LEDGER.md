@@ -2,6 +2,16 @@
 
 Append one entry for every regression fix or change to a product definition. Keep symptom, cause, fix, and evidence separate so a deployment is not mistaken for a behavior check.
 
+## 2026-12-31 — Sheep faces opposite its movement
+
+- **Symptom:** Wolly appears to walk backwards; because the direction transform is shared, several side-facing actions can look wrong too.
+- **Cause:** Commit `81812f1` changed the common eSheep sprite transform from the previous wall-specific mapping to `scaleX(d)`. The original atlas’s ordinary side-facing frames point left, while `d=1` moves right, so ordinary actions need the opposite horizontal scale. The overlap fixes `841ec7c` and `3c23352` did not change facing.
+- **Fix:** Restore `scaleX(-d)` for ordinary side-facing actions and retain the dedicated `scaleX(d)` mapping for wall/climb frames.
+- **Local evidence:** `npm run build` passed. A focused Playwright check loaded the original atlas and checked 26 combinations across 13 ordinary actions and both travel directions; each faces the direction of travel.
+- **GitHub Pages evidence:** **not verified** for this fix yet.
+- **ChatGPT Site evidence:** **not verified** for this fix yet.
+- **Regression guard:** Keep the original atlas orientation explicit. Check both left and right movement across ordinary actions and separately check wall/climb orientation; do not infer facing from the overlap scenario.
+
 ## 2026-12-31 — Sheep overlap when New Year flag is present
 
 - **Symptom:** Sheep sprites overlapped during the black-sheep greeting. The screenshot showed one sheep partly covering the other.

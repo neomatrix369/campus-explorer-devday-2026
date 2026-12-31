@@ -147,9 +147,10 @@ export function animateSheep(
     ].includes(state),
     state === "Climb" ? 2 : 0,
   );
-  // The bundled eSheep walking frames face right, matching d=1 (right).
-  // Mirroring them here made normal walking look backwards and sheep meet nose-out.
-  sprite.style.transform = "scaleX(" + d + ")";
+  // The original eSheep side-facing frames point left. Flip them for rightward
+  // travel; wall clips have their own orientation and keep the native mapping.
+  const wall = state === "Climb" || state === "Descend" || corner;
+  sprite.style.transform = "scaleX(" + (wall ? d : -d) + ")";
   prop.textContent = "";
   const props: Record<string, number[]> = {
     Bath: [23, 24],
