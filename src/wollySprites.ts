@@ -64,8 +64,8 @@ export function animateSheep(
   vy: number,
   variant: number,
 ): void {
-  const sprite = node.firstElementChild as HTMLElement,
-    prop = node.lastElementChild as HTMLElement;
+  const sprite = node.querySelector<HTMLElement>(".sprite")!,
+    prop = node.querySelector<HTMLElement>(".prop")!;
   if (state === "Black sheep") {
     blackSheepGreeting(sprite, prop, age, d);
     return;
@@ -171,6 +171,7 @@ function blackSheepGreeting(
   d: number,
 ): void {
   // The catalogue already draws the two sheep facing each other.
+  const direction = Math.sign(d) || 1;
   const arrive = 1.85;
   const leave = 5.35;
   const ease = (u: number): number => u * u * (3 - 2 * u);
@@ -193,11 +194,12 @@ function blackSheepGreeting(
   }
   // Walk toward the black sheep, turn together for the greeting, then face
   // back toward the original path as the two sprites separate.
-  const facing = age < arrive ? d : -d;
+  const facing = age < arrive ? direction : -direction;
   sprite.style.transform = `translateX(${d * progress * step * 100}%) scaleX(${facing})`;
-  prop.style.transform = `scaleX(${-d})`;
-  prop.style.left =
-    d * (gap * (1 - progress) + (1 + step) * progress) * 100 + "%";
+  prop.style.transform = `scaleX(${-direction})`;
+  const distance =
+    direction * Math.max(1, gap * (1 - progress) + (1 + step) * progress) * 100;
+  prop.style.left = distance + "%";
   prop.style.opacity = String(
     Math.min(1, age / 0.24, (greetingLength - age) / 0.42),
   );

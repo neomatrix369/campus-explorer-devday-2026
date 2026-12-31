@@ -1303,6 +1303,9 @@ function action(p: Pet, s: string): void {
     const start = p.base?.offsetLeft ?? 0;
     const end = start + (p.base?.offsetWidth ?? width());
     p.d = p.x - start > end - p.x ? -1 : 1;
+    const prop = p.node.querySelector<HTMLElement>(".prop")!;
+    prop.style.left = p.d * 125 + "%";
+    prop.style.transform = `scaleX(${-p.d})`;
     const room = Math.min(2.48, (end - start) / p.size - 1);
     p.x = clamp(
       p.x,
@@ -1604,7 +1607,7 @@ function render(p: Pet): void {
       : "hidden";
   if (outfit.dataset.trim !== style) outfit.dataset.trim = style;
   if (p.penguin) {
-    (p.node.lastElementChild as HTMLElement).hidden = true;
+    p.node.querySelector<HTMLElement>(".prop")!.hidden = true;
     const beat = Math.floor(a * 5) % 2;
     const frame =
       s === "Drag"
@@ -1701,7 +1704,7 @@ function render(p: Pet): void {
   if (p.bubble <= 0)
     p.node.querySelector("small")!.textContent =
       s === "Sleep" ? "z".repeat(1 + (Math.floor(a * 2) % 3)) : "";
-  const prop = p.node.lastElementChild as HTMLElement;
+  const prop = p.node.querySelector<HTMLElement>(".prop")!;
   prop.textContent =
     s === "Bath"
       ? "🛁"
