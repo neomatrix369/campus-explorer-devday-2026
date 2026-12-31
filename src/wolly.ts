@@ -1160,8 +1160,45 @@ function delight(p: Pet): void {
   effect(p.x, p.y - p.size * 0.4, "♥");
   ding(820);
 }
+function separateFlock(): void {
+  const stationary = ["Climb", "Ceiling", "Descend", "Drag"];
+  for (let i = 0; i < pets.length; i++) {
+    const p = pets[i];
+    for (let j = i + 1; j < pets.length; j++) {
+      const q = pets[j];
+      if (
+        p.base !== q.base ||
+        Math.abs(p.y - q.y) >= 2 ||
+        airborne.includes(p.state) ||
+        airborne.includes(q.state) ||
+        stationary.includes(p.state) ||
+        stationary.includes(q.state)
+      )
+        continue;
+      const separation = (p.size + q.size) * 0.6;
+      if (Math.abs(q.x - p.x) >= separation) continue;
+      const baseLeft = p.base?.offsetLeft ?? 0;
+      const baseRight = baseLeft + (p.base?.offsetWidth ?? width());
+      const radius = Math.max(p.size, q.size) * 0.5;
+      const centerMin = baseLeft + radius + separation * 0.5;
+      const centerMax = baseRight - radius - separation * 0.5;
+      if (centerMin > centerMax) continue;
+      const direction = p.x <= q.x ? 1 : -1;
+      const center = clamp((p.x + q.x) * 0.5, centerMax, centerMin);
+      p.x = center - direction * separation * 0.5;
+      q.x = center + direction * separation * 0.5;
+      for (const sheep of [p, q]) {
+        transfers.get(sheep)?.cancel();
+        positions.delete(sheep);
+        render(sheep);
+      }
+    }
+  }
+}
 function greetFlock(): void {
-  if (demo || pets.length < 2) return;
+  if (pets.length < 2) return;
+  separateFlock();
+  if (demo) return;
   for (const p of pets) {
     if (!["Walk", "Run", "Brake"].includes(p.state)) continue;
     const q = pets.find(
