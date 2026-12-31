@@ -141,8 +141,9 @@ export function animateSheep(
     ].includes(state),
     state === "Climb" ? 2 : 0,
   );
-  const wall = state === "Climb" || state === "Descend" || corner;
-  sprite.style.transform = "scaleX(" + (wall ? d : -d) + ")";
+  // The bundled eSheep walking frames face right, matching d=1 (right).
+  // Mirroring them here made normal walking look backwards and sheep meet nose-out.
+  sprite.style.transform = "scaleX(" + d + ")";
   prop.textContent = "";
   const props: Record<string, number[]> = {
     Bath: [23, 24],
@@ -184,9 +185,11 @@ function blackSheepGreeting(
     pose(sprite, [29], age, 5, true);
     pose(prop, [32], age, 7, true);
   }
-  const facing = age >= leave ? d : -d;
+  // Walk toward the black sheep, turn together for the greeting, then face
+  // back toward the original path as the two sprites separate.
+  const facing = age < arrive ? d : -d;
   sprite.style.transform = `translateX(${d * progress * step * 100}%) scaleX(${facing})`;
-  prop.style.transform = `scaleX(${facing})`;
+  prop.style.transform = `scaleX(${-d})`;
   prop.style.left =
     d * (gap * (1 - progress) + (1 + step) * progress) * 100 + "%";
   prop.style.opacity = String(

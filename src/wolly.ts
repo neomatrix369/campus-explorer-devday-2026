@@ -1180,7 +1180,7 @@ function greetFlock(): void {
           "Curious",
         ].includes(other.state) &&
         (other.x - p.x) * p.d >= 0 &&
-        Math.abs(other.x - p.x) < (p.size + other.size) * 0.52,
+        Math.abs(other.x - p.x) < (p.size + other.size) * 0.48,
     );
     if (!q) continue;
     const facing = p.x <= q.x ? 1 : -1;
@@ -1723,6 +1723,10 @@ function reset(): void {
   if (width() >= 720) panel(1);
   if (width() >= 960) panel(2);
   pinWindows();
+  windows()
+    .filter((window) => !window.classList.contains("pinned"))
+    .forEach((window) => window.classList.add("min"));
+  world.querySelector<HTMLElement>(".making")?.parentElement?.classList.add("min");
   selected = createPet();
   perch(selected, width() < 720 ? el(".making").parentElement : w);
   selected.d = -1;

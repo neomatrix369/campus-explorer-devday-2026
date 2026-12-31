@@ -316,7 +316,7 @@ i {
   }
 }
 .original .sprite,
-.original i,
+.original i:not(.new-year-burst),
 .original .prop {
   background: var(--sheep) 13.333333% 0/1600% 1100%;
   image-rendering: pixelated;
@@ -328,7 +328,7 @@ i {
   bottom: 0;
   translate: none;
 }
-.original i {
+.original i:not(.new-year-burst) {
   transform: scaleX(-1);
   margin-right: 9px;
   width: 32px;
@@ -964,6 +964,7 @@ section.build-window article { background: #98e3d4; }
   position: absolute;
   z-index: 19999;
   width: clamp(84px, 11vw, 138px);
+  height: clamp(84px, 11vw, 138px);
   aspect-ratio: 1;
   pointer-events: none;
   border-radius: 50%;
