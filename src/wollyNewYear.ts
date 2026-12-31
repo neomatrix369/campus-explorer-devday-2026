@@ -57,7 +57,9 @@ export function createNewYearRelay(
       burst(world.clientWidth * 0.75, world.clientHeight * 0.22, false);
       onCityChange(beat.city);
     }
-    if (time - shots >= 1800) {
+    // Keep the sky alive for the whole city's celebration, not only at the hand-off.
+    // A new burst arrives before the previous one fades, so the relay reads as continuous.
+    if (time - shots >= 900) {
       shots = time;
       burst(world.clientWidth * (.2 + Math.random() * .6), world.clientHeight * (.12 + Math.random() * .36));
     }

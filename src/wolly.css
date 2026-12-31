@@ -995,7 +995,6 @@ section.build-window article { background: #98e3d4; }
   65% { opacity: 1; transform: translateX(-50%) scale(1.1); box-shadow: 0 0 34px #ffe291d9; }
   100% { opacity: 1; transform: translateX(-50%) scale(1); box-shadow: 0 0 22px #ffe291a8; }
 }
-@media (prefers-reduced-motion: reduce) { .new-year-burst { display: none; } }
 @media (max-width: 560px) {
   .new-year-label { max-width: calc(100vw - 16px); white-space: normal; text-align: center; font-size: 12px; }
 }

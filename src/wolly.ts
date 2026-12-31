@@ -266,18 +266,16 @@ function effect(x: number, y: number, mark = "✦"): void {
   }
 }
 function fireworks(x: number, y: number, playSound = true): void {
-  if (!reduced.matches) {
-    effect(x, y, "✦");
-    const burst = document.createElement("i");
-    burst.className = "new-year-burst";
-    burst.style.left = x + "px";
-    burst.style.top = y + "px";
-    world.append(burst);
-    burst.animate(
-      [{ transform: "translate(-50%,-50%) scale(.12) rotate(-12deg)", opacity: 0 }, { opacity: 1, offset: .18 }, { transform: "translate(-50%,-50%) scale(2.35) rotate(12deg)", opacity: 0 }],
-      { duration: 2200, easing: "cubic-bezier(.16,.68,.28,1)" },
-    ).onfinish = () => burst.remove();
-  }
+  effect(x, y, "✦");
+  const burst = document.createElement("i");
+  burst.className = "new-year-burst";
+  burst.style.left = x + "px";
+  burst.style.top = y + "px";
+  world.append(burst);
+  burst.animate(
+    [{ transform: "translate(-50%,-50%) scale(.12) rotate(-12deg)", opacity: 0 }, { opacity: 1, offset: .18 }, { transform: "translate(-50%,-50%) scale(2.35) rotate(12deg)", opacity: 0 }],
+    { duration: reduced.matches ? 1400 : 2200, easing: "cubic-bezier(.16,.68,.28,1)" },
+  ).onfinish = () => burst.remove();
   if (playSound) citySound("firework");
 }
 newYearRelay = createNewYearRelay(
