@@ -1,4 +1,4 @@
-import { newYearCities, weightedPlaybackMinutes, type NewYearCity } from "./wollyNewYearData";
+import { newYearCities, type NewYearCity } from "./wollyNewYearData";
 import { updateNewYearFlag } from "./wollyNewYearFlag";
 
 const firstMidnight = Date.UTC(2026, 11, 31, 10);
@@ -69,16 +69,13 @@ export function createNewYearRelay(
 
 export function scheduleBeats(cities: readonly NewYearCity[] = newYearCities): FireworkBeat[] {
   const ordered = [...cities].sort((a, b) => b.utcOffsetMinutes - a.utcOffsetMinutes);
-  const totalMinutes = (lastMidnight - firstMidnight) / 60_000;
-  const shares = weightedPlaybackMinutes(ordered, totalMinutes);
-  const span = lastMidnight - firstMidnight;
-  let cursor = firstMidnight;
-  return shares.map(({ city, playbackMinutes }, index) => {
-    const start = index === 0 ? firstMidnight : cursor;
-    const end = index === shares.length - 1 ? lastMidnight : start + playbackMinutes * 60_000;
-    cursor = end;
-    return { city, startsAt: start, endsAt: end };
-  });
+  const midnightUtc = Date.UTC(2027, 0, 1);
+  const starts = ordered.map((city) => midnightUtc - city.utcOffsetMinutes * 60_000);
+  return ordered.map((city, index) => ({
+    city,
+    startsAt: Math.max(firstMidnight, starts[index]),
+    endsAt: Math.min(lastMidnight, starts[index + 1] ?? lastMidnight),
+  })).filter((beat) => beat.startsAt < beat.endsAt);
 }
 
 export function utcWindow(): { startsAt: number; endsAt: number; lengthHours: number } {

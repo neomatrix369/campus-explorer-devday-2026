@@ -119,22 +119,3 @@ export const newYearCities: readonly NewYearCity[] = [
     source: "Last inhabited UTC offset; no reliable published New Year fireworks runtime located.",
   },
 ];
-
-/** Give known shows proportional slots; unknown runtimes use the known median. */
-export function weightedPlaybackMinutes(
-  cities: readonly NewYearCity[],
-  totalMinutes: number,
-): Array<{ city: NewYearCity; playbackMinutes: number }> {
-  const known = cities.map(city => city.fireworkMinutes).filter((minutes): minutes is number => minutes !== null).sort((a, b) => a - b);
-  const median = known.length === 0 ? 1 : known[Math.floor(known.length / 2)];
-  const weights = cities.map(city => city.fireworkMinutes ?? median);
-  const knownTotal = weights.reduce(
-    (sum, minutes) => sum + minutes,
-    0,
-  );
-  return cities.map((city) => ({
-    city,
-    playbackMinutes: (totalMinutes * (city.fireworkMinutes ?? median)) /
-      knownTotal,
-  }));
-}

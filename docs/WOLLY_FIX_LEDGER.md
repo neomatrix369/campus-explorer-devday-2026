@@ -8,9 +8,19 @@ Append one entry for every regression fix or change to a product definition. Kee
 - **Cause:** Commit `81812f1` changed the common eSheep sprite transform from the previous wall-specific mapping to `scaleX(d)`. The original atlas’s ordinary side-facing frames point left, while `d=1` moves right, so ordinary actions need the opposite horizontal scale. The overlap fixes `841ec7c` and `3c23352` did not change facing.
 - **Fix:** Restore `scaleX(-d)` for ordinary side-facing actions and retain the dedicated `scaleX(d)` mapping for wall/climb frames.
 - **Local evidence:** `npm run build` passed. A focused Playwright check loaded the original atlas and checked 26 combinations across 13 ordinary actions and both travel directions; each faces the direction of travel.
-- **GitHub Pages evidence:** **not verified** for this fix yet.
+- **GitHub Pages evidence:** PR #82 merged and Pages deployment succeeded. Fresh Playwright load confirmed the original atlas, right-facing transform (`horizontalScale: -1`) after `Call Wolly`, and no JavaScript errors: <https://neomatrix369.github.io/pet-wolly/>.
 - **ChatGPT Site evidence:** **not verified** for this fix yet.
 - **Regression guard:** Keep the original atlas orientation explicit. Check both left and right movement across ordinary actions and separately check wall/climb orientation; do not infer facing from the overlap scenario.
+
+## 2027-01-01 — New Year relay stays on Singapore at UK midnight
+
+- **Symptom:** At 00:04 UTC on 1 January 2027, the relay still showed Singapore instead of London.
+- **Cause:** The schedule sorted cities by UTC offset but then stretched the whole 25-hour relay across them in proportion to published fireworks runtimes. Singapore's long reference runtime made its slot last several hours and delayed London well past London's actual local midnight.
+- **Fix:** Anchor each city handoff to the UTC instant of its actual local midnight. Keep fireworks continuous between the current city's midnight and the next city's handoff. Keep published runtimes as reference data; do not let them move timezone boundaries.
+- **Local evidence:** `npm run build` passed; the exact boundary check passed for all nine visible slots. Playwright with simulated UTC times checked Singapore (16:01), Dubai (20:01), Paris (23:01), London (00:04), and Rio (03:01); each showed the matching city/country label and flag, at least two active fireworks, and no JavaScript errors. The user confirmed the event still ends at 11:00 UTC, exactly when Pago Pago reaches midnight; no American Samoa post-midnight slot is shown.
+- **GitHub Pages evidence:** **not verified** for this fix yet.
+- **ChatGPT Site evidence:** **not verified** for this fix yet.
+- **Regression guard:** Test each exact local-midnight boundary and the 10:00 UTC/11:00 UTC event bounds. At 00:00 UTC, London must be active with a UK flag and continuing fireworks; Singapore must have ended.
 
 ## 2026-12-31 — Sheep overlap when New Year flag is present
 
