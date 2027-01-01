@@ -26,7 +26,12 @@ export function createNewYearRelay(
   const update = (): void => {
     const time = now();
     const beat = beats.find((item) => time >= item.startsAt && time < item.endsAt);
+    const nextBeat = beats.find((item) => item.startsAt > time && item.startsAt - time <= 10_000);
     if (!beat) {
+      if (nextBeat) {
+        showCountdown(world, nextBeat.city, Math.floor((nextBeat.startsAt - time) / 1000));
+        return;
+      }
       if (activeCity) {
         pets().forEach((pet) => updateNewYearFlag(pet, null));
         delete world.dataset.newYearCity;
@@ -49,6 +54,7 @@ export function createNewYearRelay(
         label.setAttribute("aria-live", "polite");
         world.append(label);
       }
+      delete label.dataset.countdown;
       label.textContent = `🎆 ${beat.city.flag} ${beat.city.name} · ${beat.city.country} · New Year!`;
       label.classList.remove("new-year-arrival");
       void label.offsetWidth;
@@ -60,6 +66,9 @@ export function createNewYearRelay(
       ]) burst(world.clientWidth * x, world.clientHeight * y, false);
       onCityChange(beat.city);
     }
+    // Keep the current country's flag until its midnight. The countdown previews
+    // the next handoff, then the normal arrival banner and pennant switch at zero.
+    if (nextBeat) showCountdown(world, nextBeat.city, Math.floor((nextBeat.startsAt - time) / 1000));
     // Keep the sky alive for the whole city's celebration, not only at the hand-off.
     // A new burst arrives before the previous one fades, so the relay reads as continuous.
     if (time - shots >= 420) {
@@ -73,6 +82,19 @@ export function createNewYearRelay(
     }
   };
   return { tick: update, stop: () => { pets().forEach((pet) => updateNewYearFlag(pet, null)); world.querySelector(".new-year-label")?.remove(); delete world.dataset.newYearCity; delete world.dataset.newYearCountry; } };
+}
+
+function showCountdown(world: HTMLElement, city: NewYearCity, seconds: number): void {
+  let label = world.querySelector<HTMLElement>(".new-year-label");
+  if (!label) {
+    label = document.createElement("div");
+    label.className = "new-year-label";
+    label.setAttribute("aria-live", "polite");
+    world.append(label);
+  }
+  label.dataset.countdown = "true";
+  const text = `⏳ ${city.flag} ${city.name} · ${city.country} in ${seconds}`;
+  if (label.textContent !== text) label.textContent = text;
 }
 
 export function scheduleBeats(cities: readonly NewYearCity[] = newYearCities): FireworkBeat[] {

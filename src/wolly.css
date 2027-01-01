@@ -988,6 +988,12 @@ section.build-window article { background: #98e3d4; }
   white-space: nowrap;
   pointer-events: none;
 }
+.new-year-label[data-countdown="true"] {
+  border-color: #fff6a4;
+  background: linear-gradient(110deg, #171338f2, #47316eeF, #171338f2);
+  box-shadow: 0 0 28px #ffe291c7, inset 0 0 14px #fff1a522;
+  font-variant-numeric: tabular-nums;
+}
 .new-year-arrival {
   animation: new-year-arrival 900ms cubic-bezier(.16,.76,.28,1) both;
 }

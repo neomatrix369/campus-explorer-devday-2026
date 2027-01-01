@@ -2,6 +2,16 @@
 
 Append one entry for every regression fix or change to a product definition. Keep symptom, cause, fix, and evidence separate so a deployment is not mistaken for a behavior check.
 
+## 2027-01-01 — Countdown before every New Year handoff
+
+- **Symptom:** The active country and flag changed at local midnight without a visible countdown.
+- **Cause:** Relay rendering only showed the current city banner and had no pre-handoff state.
+- **Fix:** Show the upcoming location’s flag, name and country with a one-second 10-to-0 countdown during the final ten seconds. Keep the current Wolly pennant until zero, then switch the banner and pennant with the scheduled handoff.
+- **Local evidence:** `npm run build` and `node scripts/build-wolly.mjs` passed; `npm test` passed (19/19). Focused check verified 10, 9, 0 before the first handoff, then the country banner switched at the scheduled start.
+- **GitHub Pages evidence:** Pending publication.
+- **ChatGPT Site evidence:** Pending publication.
+- **Regression guard:** At each handoff, verify the display counts 10 through 0 and updates the country banner and Wolly flag at the exact scheduled start without pausing fireworks.
+
 ## 2027-01-01 — Expand New Year relay across useful timezones
 
 - **Request:** Cover useful timezones without stopping at the old 11:00 UTC boundary.
