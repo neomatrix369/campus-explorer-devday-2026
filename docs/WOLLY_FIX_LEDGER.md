@@ -8,8 +8,8 @@ Append one entry for every regression fix or change to a product definition. Kee
 - **Cause:** Relay rendering only showed the current city banner and had no pre-handoff state.
 - **Fix:** Show the upcoming location’s flag, name and country with a one-second 10-to-0 countdown during the final ten seconds. Keep the current Wolly pennant until zero, then switch the banner and pennant with the scheduled handoff.
 - **Local evidence:** `npm run build` and `node scripts/build-wolly.mjs` passed; `npm test` passed (19/19). Focused check verified 10, 9, 0 before the first handoff, then the country banner switched at the scheduled start.
-- **GitHub Pages evidence:** Pending publication.
-- **ChatGPT Site evidence:** Pending publication.
+- **GitHub Pages evidence:** PR [#86](https://github.com/neomatrix369/neomatrix369.github.io/pull/86) merged at 04:11:02 UTC; Pages workflow run [53086689685](https://github.com/neomatrix369/neomatrix369.github.io/actions/runs/53086689685) completed successfully.
+- **ChatGPT Site evidence:** Deployment `appgdep_6b372706db34819193c68a421c232c18` succeeded at 04:09:52 UTC for `https://wolly-winter-desktop.fuzzysloth2048.chatgpt.site/`.
 - **Regression guard:** At each handoff, verify the display counts 10 through 0 and updates the country banner and Wolly flag at the exact scheduled start without pausing fireworks.
 
 ## 2027-01-01 — Expand New Year relay across useful timezones
