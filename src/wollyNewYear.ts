@@ -2,7 +2,9 @@ import { newYearCities, type NewYearCity } from "./wollyNewYearData";
 import { updateNewYearFlag } from "./wollyNewYearFlag";
 
 const firstMidnight = Date.UTC(2026, 11, 31, 10);
-const lastMidnight = Date.UTC(2027, 0, 1, 11);
+// Pago Pago and Alofi are the last inhabited places at UTC−11 (11:00 UTC).
+// Leave the following hour as their finale; UTC−12 is uninhabited Baker/Howland.
+const lastMidnight = Date.UTC(2027, 0, 1, 12);
 const hourMs = 3_600_000;
 
 export interface FireworkBeat {

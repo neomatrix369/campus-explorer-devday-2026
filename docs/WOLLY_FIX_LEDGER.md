@@ -2,6 +2,16 @@
 
 Append one entry for every regression fix or change to a product definition. Keep symptom, cause, fix, and evidence separate so a deployment is not mistaken for a behavior check.
 
+## 2027-01-01 — Expand New Year relay across useful timezones
+
+- **Request:** Cover useful timezones without stopping at the old 11:00 UTC boundary.
+- **Finding:** The relay had a Pago Pago entry, but its exclusive 11:00 UTC end removed the stop that begins at that time. Pago Pago and Alofi are the last inhabited UTC−11 places; UTC−12 Baker and Howland are uninhabited.
+- **Fix:** Extend the final window to 12:00 UTC and add supported stops at Fiji, Adelaide, Seoul, Bangkok, Karachi, the Azores/Cape Verde, Nuuk, St. John’s, Bermuda and Kingston alongside New York. Preserve representative timezone handoffs; do not claim unverified public fireworks where no reliable event source was found.
+- **Local evidence:** Pending build and boundary checks.
+- **GitHub Pages evidence:** Pending publication.
+- **ChatGPT Site evidence:** Pending publication.
+- **Regression guard:** Verify all unique offsets, including +10:30 and −3:30; confirm Pago Pago/Alofi becomes active at 11:00 UTC and the relay ends at 12:00 UTC.
+
 ## 2026-12-31 — Sheep faces opposite its movement
 
 - **Symptom:** Wolly appears to walk backwards; because the direction transform is shared, several side-facing actions can look wrong too.
