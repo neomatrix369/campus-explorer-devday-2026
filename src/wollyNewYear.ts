@@ -52,16 +52,22 @@ export function createNewYearRelay(
       void label.offsetWidth;
       label.classList.add("new-year-arrival");
       shots = time;
-      burst(world.clientWidth * 0.25, world.clientHeight * 0.19, false);
-      burst(world.clientWidth * 0.5, world.clientHeight * 0.12, false);
-      burst(world.clientWidth * 0.75, world.clientHeight * 0.22, false);
+      for (const [x, y] of [
+        [0.12, 0.23], [0.27, 0.12], [0.43, 0.3],
+        [0.59, 0.14], [0.75, 0.27], [0.89, 0.11],
+      ]) burst(world.clientWidth * x, world.clientHeight * y, false);
       onCityChange(beat.city);
     }
     // Keep the sky alive for the whole city's celebration, not only at the hand-off.
     // A new burst arrives before the previous one fades, so the relay reads as continuous.
-    if (time - shots >= 900) {
+    if (time - shots >= 420) {
       shots = time;
-      burst(world.clientWidth * (.2 + Math.random() * .6), world.clientHeight * (.12 + Math.random() * .36));
+      const x = world.clientWidth * (.12 + Math.random() * .76);
+      const y = world.clientHeight * (.1 + Math.random() * .32);
+      burst(x, y);
+      burst(world.clientWidth * (.12 + Math.random() * .76), world.clientHeight * (.1 + Math.random() * .32), false);
+      if (Math.random() > .45)
+        burst(world.clientWidth * (.12 + Math.random() * .76), world.clientHeight * (.1 + Math.random() * .32), false);
     }
   };
   return { tick: update, stop: () => { pets().forEach((pet) => updateNewYearFlag(pet, null)); world.querySelector(".new-year-label")?.remove(); delete world.dataset.newYearCity; delete world.dataset.newYearCountry; } };

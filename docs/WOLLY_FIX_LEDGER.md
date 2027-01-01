@@ -22,6 +22,13 @@ Append one entry for every regression fix or change to a product definition. Kee
 - **ChatGPT Site evidence:** **not verified** for this fix yet.
 - **Regression guard:** Test each exact local-midnight boundary and the 10:00 UTC/11:00 UTC event bounds. At 00:00 UTC, London must be active with a UK flag and continuing fireworks; Singapore must have ended.
 
+## 2027-01-01 — ChatGPT Site stale at London handoff; strengthen display and U.S. coverage
+
+- **Symptom:** The ChatGPT Site still served version 25 from commit `48f1829`, so the corrected local-midnight schedule was absent. U.S. timezones also had no representative mainland relay stops, and fireworks needed more presence.
+- **Fix:** Add Guam plus representative U.S. cities for Eastern, Central, Mountain, Pacific, Alaska and Hawaii; increase opening bursts, raise repeated burst frequency, and enlarge/brighten each burst. The UTC end remains 11:00 as requested.
+- **Regression guard:** Verify London is active at 00:00–03:00 UTC, Rio ends at New York midnight at 05:00 UTC, and the U.S. flags/labels advance through Honolulu by 11:00 UTC. Both published targets must serve the same built asset hash.
+- **Publication status:** GitHub Pages PR #83 carried the local-midnight fix. ChatGPT Site was confirmed on the stale version 25 and requires a new saved version/deployment from the corrected build.
+
 ## 2026-12-31 — Sheep overlap when New Year flag is present
 
 - **Symptom:** Sheep sprites overlapped during the black-sheep greeting. The screenshot showed one sheep partly covering the other.

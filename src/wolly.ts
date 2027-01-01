@@ -273,8 +273,8 @@ function fireworks(x: number, y: number, playSound = true): void {
   burst.style.top = y + "px";
   world.append(burst);
   burst.animate(
-    [{ transform: "translate(-50%,-50%) scale(.12) rotate(-12deg)", opacity: 0 }, { opacity: 1, offset: .18 }, { transform: "translate(-50%,-50%) scale(2.35) rotate(12deg)", opacity: 0 }],
-    { duration: reduced.matches ? 1400 : 2200, easing: "cubic-bezier(.16,.68,.28,1)" },
+    [{ transform: "translate(-50%,-50%) scale(.12) rotate(-12deg)", opacity: 0 }, { opacity: 1, offset: .18 }, { transform: "translate(-50%,-50%) scale(3.05) rotate(12deg)", opacity: 0 }],
+    { duration: reduced.matches ? 1500 : 2600, easing: "cubic-bezier(.16,.68,.28,1)" },
   ).onfinish = () => burst.remove();
   if (playSound) citySound("firework");
 }

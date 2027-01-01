@@ -963,14 +963,14 @@ section.build-window article { background: #98e3d4; }
 .new-year-burst {
   position: absolute;
   z-index: 19999;
-  width: clamp(84px, 11vw, 138px);
-  height: clamp(84px, 11vw, 138px);
+  width: clamp(132px, 14vw, 208px);
+  height: clamp(132px, 14vw, 208px);
   aspect-ratio: 1;
   pointer-events: none;
   border-radius: 50%;
   background: radial-gradient(circle, #fffbd8 0 3%, #ffe573 5% 8%, transparent 12%),
     conic-gradient(from 0deg, transparent 0 7deg, #fff2a8 8deg 10deg, transparent 11deg 37deg, #ff9dcd 39deg 41deg, transparent 42deg 77deg, #8bfaff 79deg 81deg, transparent 82deg 118deg, #ffdc79 120deg 122deg, transparent 123deg 177deg, #fff2a8 179deg 181deg, transparent 182deg 238deg, #8bfaff 240deg 242deg, transparent 243deg 299deg, #ff9dcd 301deg 303deg, transparent 304deg);
-  filter: drop-shadow(0 0 8px #ffe89c);
+  filter: drop-shadow(0 0 12px #ffe89c) drop-shadow(0 0 28px #ff9dcd99);
 }
 .new-year-label {
   position: absolute;
