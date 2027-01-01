@@ -7,9 +7,9 @@ Append one entry for every regression fix or change to a product definition. Kee
 - **Request:** Cover useful timezones without stopping at the old 11:00 UTC boundary.
 - **Finding:** The relay had a Pago Pago entry, but its exclusive 11:00 UTC end removed the stop that begins at that time. Pago Pago and Alofi are the last inhabited UTC−11 places; UTC−12 Baker and Howland are uninhabited.
 - **Fix:** Extend the final window to 12:00 UTC and add supported stops at Fiji, Adelaide, Seoul, Bangkok, Karachi, the Azores/Cape Verde, Nuuk, St. John’s, Bermuda and Kingston alongside New York. Preserve representative timezone handoffs; do not claim unverified public fireworks where no reliable event source was found.
-- **Local evidence:** Pending build and boundary checks.
-- **GitHub Pages evidence:** Pending publication.
-- **ChatGPT Site evidence:** Pending publication.
+- **Local evidence:** `npm test` passed (19/19); `npm run build` and `node scripts/build-wolly.mjs` passed. Focused schedule check passed for 26 stops, continuous handoffs, Adelaide (+10:30), St. John’s (−3:30), London, Pago Pago/Alofi at 11:00 UTC, and the 12:00 UTC close.
+- **GitHub Pages evidence:** PR [#85](https://github.com/neomatrix369/neomatrix369.github.io/pull/85) merged at 03:44:55 UTC; Pages workflow run [53084023875](https://github.com/neomatrix369/neomatrix369.github.io/actions/runs/53084023875) completed successfully.
+- **ChatGPT Site evidence:** Published deployment `appgdep_6b372390f9348191802612cc152666a9` succeeded at 03:55:06 UTC for `https://wolly-winter-desktop.fuzzysloth2048.chatgpt.site/`.
 - **Regression guard:** Verify all unique offsets, including +10:30 and −3:30; confirm Pago Pago/Alofi becomes active at 11:00 UTC and the relay ends at 12:00 UTC.
 
 ## 2026-12-31 — Sheep faces opposite its movement
